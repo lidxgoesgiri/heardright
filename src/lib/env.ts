@@ -1,8 +1,9 @@
 import { ApiError } from "./http";
 
-const required = (name: string) => () => {
-  const value = process.env[name];
-  if (!value) throw new ApiError(503, "not_configured", `Server is missing ${name}.`);
+/** First non-empty variable among `names`; a 503 naming them when none is set. */
+const required = (...names: string[]) => () => {
+  const value = names.map((n) => process.env[n]).find(Boolean);
+  if (!value) throw new ApiError(503, "not_configured", `Server is missing ${names.join(" or ")}.`);
   return value;
 };
 const optional = (name: string, fallback: string) => () => process.env[name] || fallback;
@@ -13,7 +14,8 @@ export const env = {
   cloudflareAccountId: required("CLOUDFLARE_ACCOUNT_ID"),
   cloudflareToken: required("CLOUDFLARE_API_TOKEN"),
   supabaseUrl: required("SUPABASE_URL"),
-  supabaseKey: required("SUPABASE_SERVICE_ROLE_KEY"),
+  // The Vercel Marketplace integration sets SUPABASE_SECRET_KEY; the legacy service_role key still works.
+  supabaseKey: required("SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY"),
   ipHashSalt: required("IP_HASH_SALT"),
   cronSecret: required("CRON_SECRET"),
   engineAModel: optional("ENGINE_A_MODEL", "whisper-large-v3-turbo"),
@@ -23,3 +25,5 @@ export const env = {
 };
 
 export const isConfigured = (...names: string[]) => names.every((n) => Boolean(process.env[n]));
+export const supabaseConfigured = () =>
+  isConfigured("SUPABASE_URL") && (isConfigured("SUPABASE_SECRET_KEY") || isConfigured("SUPABASE_SERVICE_ROLE_KEY"));

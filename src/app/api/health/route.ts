@@ -1,6 +1,6 @@
 import { RULE_VERSIONS } from "@/lib/attempts";
 import { db } from "@/lib/db";
-import { env, isConfigured } from "@/lib/env";
+import { env, isConfigured, supabaseConfigured } from "@/lib/env";
 import { handler } from "@/lib/http";
 import { breakerRetryAfterSec } from "@/lib/providers/call";
 import { graderProvider } from "@/lib/providers/groq";
@@ -27,7 +27,7 @@ export const GET = handler("health", async () => {
   const usage: Usage = dbReachable ? await loadUsage().catch(() => new Map()) : new Map();
   const groq = isConfigured("GROQ_API_KEY");
   const providers = {
-    database: { configured: isConfigured("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"), reachable: dbReachable },
+    database: { configured: supabaseConfigured(), reachable: dbReachable },
     engine_a: provider(usage, groq, env.engineAModel(), "groq_whisper", LIMITS.groq_whisper),
     engine_b: provider(
       usage,

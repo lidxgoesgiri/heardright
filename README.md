@@ -99,7 +99,7 @@ The WAV must be PCM 16-bit, mono, 16 kHz, 5 to 120 seconds and at most 4 MB.
 
 ## Deploy to Vercel
 
-Import the repository, add the variables from `.env.example` in the project settings, and deploy. `vercel.json` pins functions to `sin1` and schedules the daily cleanup at 20:00 UTC; that daily database query also keeps the free Supabase project from pausing.
+Import the repository, add the variables from `.env.example` in the project settings, and deploy. Supabase can also be added from the project's Storage tab (Vercel Marketplace): that sets `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for you, and the migration still has to be run once in the Supabase SQL editor. `vercel.json` pins functions to `sin1` and schedules the daily cleanup at 20:00 UTC; that daily database query also keeps the free Supabase project from pausing.
 
 ## What's real vs mocked
 
