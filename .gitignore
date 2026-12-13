@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+
+# next.js build output
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+.vercel/
+
+# test output
+coverage/
+
+# recordings and golden-set audio never leave the machine
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.ogg
+*.flac
+golden/
+
+# private planning documents
+PRD*.md
+*.private.md
+private/
+
+# os noise
+.DS_Store
+Thumbs.db

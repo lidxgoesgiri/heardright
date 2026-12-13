@@ -1,0 +1,451 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { z } from "zod";
+
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  return { db: createMemoryDb() };
+});
+
+import { GET as getAttempt } from "@/app/api/attempts/[id]/route";
+import { GET as compare } from "@/app/api/attempts/[id]/compare/route";
+import { POST as correct } from "@/app/api/attempts/[id]/correction/route";
+import { POST as grade } from "@/app/api/attempts/[id]/grade/route";
+import { POST as createAttemptRoute } from "@/app/api/attempts/route";
+import { GET as cleanup } from "@/app/api/cron/cleanup/route";
+import { GET as demo } from "@/app/api/demo/sample/route";
+import { GET as health } from "@/app/api/health/route";
+import { GET as questions } from "@/app/api/questions/route";
+import { DELETE as deleteSession } from "@/app/api/sessions/[id]/route";
+import { POST as createSession } from "@/app/api/sessions/route";
+import { db } from "@/lib/db";
+import { resetBreakers } from "@/lib/providers/call";
+import { resetGraderHeadroom } from "@/lib/quota";
+import {
+  attemptCreatedSchema,
+  attemptPendingSchema,
+  compareSchema,
+  correctionResultSchema,
+  errorSchema,
+  questionsSchema,
+  reportSchema,
+  sessionCreatedSchema,
+} from "@/lib/schemas";
+import type { MemoryDb } from "./helpers/memory-db";
+import { makeWav } from "./helpers/wav";
+
+const memory = db as MemoryDb;
+// Fake values for tests only; "SECRET" marks the ones that must never appear in a response.
+const SECRETS = {
+  GROQ_API_KEY: "fake-groq-key-SECRET",
+  CLOUDFLARE_ACCOUNT_ID: "fake-account",
+  CLOUDFLARE_API_TOKEN: "fake-cloudflare-token-SECRET",
+  SUPABASE_URL: "https://example.supabase.co",
+  SUPABASE_SERVICE_ROLE_KEY: "fake-supabase-key-SECRET",
+  IP_HASH_SALT: "fake-salt-SECRET",
+  CRON_SECRET: "fake-cron-SECRET",
+};
+
+const CORRECTED = "I deployed our payment service on Kubernetes in 2023 with a team of twelve engineers, and we cut latency by forty percent.";
+const ENGINE_A = "I deployed our payment service on Kubernetes in 2023 with a team of 12 engineers, and we cut latency by 40%.";
+const ENGINE_B = "I deployed our payment service on cooper nettie in 2023 with a team of twelve engineers and we cut latency by fourteen percent.";
+
+// ------------------------------------------------------------------ fake providers
+
+type Reply = { status: number; body?: unknown; headers?: Record<string, string> } | "timeout";
+const fake = {
+  groq: [] as Reply[],
+  cloudflare: [] as Reply[],
+  chat: null as null | ((user: string, model: string) => Reply),
+  calls: { groq: 0, cloudflare: 0, chat: 0 },
+  chatModels: [] as string[],
+};
+const scoresFor = (user: string) =>
+  user.includes("cooper")
+    ? { relevance: 3, structure: 2, specificity: 1, clarity: 0, reason: "Key terms are unclear." }
+    : { relevance: 3, structure: 2, specificity: 2, clarity: 1, reason: "Concrete and relevant.", total: 99 };
+const chatOk = (content: string, remaining = "7900"): Reply => ({
+  status: 200,
+  body: { choices: [{ message: { content } }], usage: { total_tokens: 900 } },
+  headers: { "x-ratelimit-remaining-tokens": remaining, "x-ratelimit-reset-tokens": "7.5s" },
+});
+
+async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = String(input instanceof Request ? input.url : input);
+  const reply = (r: Reply) =>
+    r === "timeout"
+      ? Promise.reject(new DOMException("The operation was aborted due to timeout", "TimeoutError"))
+      : Promise.resolve(Response.json(r.body ?? {}, { status: r.status, headers: r.headers }));
+  if (url.endsWith("/audio/transcriptions")) {
+    fake.calls.groq++;
+    return reply(fake.groq.shift() ?? { status: 200, body: { text: ENGINE_A, words: [] } });
+  }
+  if (url.startsWith("https://api.cloudflare.com/")) {
+    fake.calls.cloudflare++;
+    return reply(fake.cloudflare.shift() ?? { status: 200, body: { success: true, result: { text: ENGINE_B } } });
+  }
+  if (url.endsWith("/chat/completions")) {
+    fake.calls.chat++;
+    const body = JSON.parse(String(init?.body));
+    fake.chatModels.push(body.model);
+    const user = body.messages[1].content as string;
+    return reply(fake.chat ? fake.chat(user, body.model) : chatOk(JSON.stringify(scoresFor(user))));
+  }
+  throw new Error(`Unexpected fetch: ${url}`);
+}
+
+// ------------------------------------------------------------------ helpers
+
+type AnyHandler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
+const BASE = "http://localhost";
+const IP = "203.0.113.7";
+
+function call(handler: unknown, path: string, init: RequestInit & { token?: string; id?: string } = {}) {
+  const headers = new Headers(init.headers);
+  headers.set("x-forwarded-for", IP);
+  if (init.token) headers.set("authorization", `Bearer ${init.token}`);
+  if (typeof init.body === "string") headers.set("content-type", "application/json");
+  const req = new Request(`${BASE}${path}`, { ...init, headers });
+  const params: Record<string, string> = init.id ? { id: init.id } : {};
+  return (handler as AnyHandler)(req, { params: Promise.resolve(params) });
+}
+
+async function expectShape<T>(res: Response, status: number, schema: z.ZodType<T>): Promise<T> {
+  const body = await res.json();
+  expect(res.status, JSON.stringify(body)).toBe(status);
+  const parsed = schema.safeParse(body);
+  expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues)).toBe(true);
+  return parsed.data as T;
+}
+
+const expectError = async (res: Response, status: number, code: string) => {
+  const body = await expectShape(res, status, errorSchema);
+  expect(body.error.code).toBe(code);
+  return body.error;
+};
+
+async function newSession(consentResearch = true) {
+  return expectShape(await call(createSession, "/api/sessions", { method: "POST", body: JSON.stringify({ consentResearch }) }), 201, sessionCreatedSchema);
+}
+
+function attemptForm(extra: Record<string, string> = {}, seconds = 10) {
+  const form = new FormData();
+  form.set("questionId", "q2");
+  form.set("userTerms", JSON.stringify(["Kubernetes"]));
+  form.set("audio", new File([makeWav({ seconds })], "answer.wav", { type: "audio/wav" }));
+  for (const [k, v] of Object.entries(extra)) form.set(k, v);
+  return form;
+}
+
+const postAttempt = (token: string, form = attemptForm(), headers: Record<string, string> = {}) =>
+  call(createAttemptRoute, "/api/attempts", { method: "POST", token, body: form, headers });
+
+async function transcribedAttempt(token: string, form?: FormData) {
+  return expectShape(await postAttempt(token, form), 201, attemptCreatedSchema);
+}
+
+const postCorrection = (token: string, id: string, body: unknown) =>
+  call(correct, `/api/attempts/${id}/correction`, { method: "POST", token, id, body: JSON.stringify(body) });
+
+const postGrade = (token: string, id: string, body?: unknown) =>
+  call(grade, `/api/attempts/${id}/grade`, { method: "POST", token, id, ...(body ? { body: JSON.stringify(body) } : {}) });
+
+async function gradedAttempt(token: string, form?: FormData) {
+  const created = await transcribedAttempt(token, form);
+  await expectShape(await postCorrection(token, created.attemptId, { correctedText: CORRECTED }), 200, correctionResultSchema);
+  const report = await expectShape(await postGrade(token, created.attemptId), 200, reportSchema);
+  return { created, report };
+}
+
+// ------------------------------------------------------------------ setup
+
+beforeAll(() => {
+  Object.assign(process.env, SECRETS);
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+beforeEach(() => {
+  memory.reset();
+  resetBreakers();
+  resetGraderHeadroom();
+  Object.assign(fake, { groq: [], cloudflare: [], chat: null, calls: { groq: 0, cloudflare: 0, chat: 0 }, chatModels: [] });
+  vi.stubGlobal("fetch", vi.fn(fakeFetch));
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+// ------------------------------------------------------------------ tests
+
+describe("sessions and auth", () => {
+  it("creates an anonymous session with a 32-byte token and stores only its hash", async () => {
+    const s = await newSession();
+    const stored = [...memory.state.sessions.values()][0];
+    expect(stored.tokenHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(stored.tokenHash).not.toContain(s.token);
+    expect(stored.ipHash).not.toContain(IP);
+  });
+
+  it("rejects a bad body and a non-JSON content type", async () => {
+    await expectError(await call(createSession, "/api/sessions", { method: "POST", body: JSON.stringify({ consent: true }) }), 400, "invalid_request");
+    const req = new Request(`${BASE}/api/sessions`, { method: "POST", body: "consentResearch=true", headers: { "content-type": "text/plain" } });
+    await expectError(await (createSession as AnyHandler)(req, { params: Promise.resolve({}) }), 415, "unsupported_media_type");
+  });
+
+  it("answers 401 without a valid token", async () => {
+    const id = crypto.randomUUID();
+    await expectError(await call(getAttempt, `/api/attempts/${id}`, { id }), 401, "unauthorized");
+    await expectError(await call(getAttempt, `/api/attempts/${id}`, { id, token: "x".repeat(43) }), 401, "unauthorized");
+  });
+
+  it("deletes a session with all its data; the old token then stops working", async () => {
+    const s = await newSession();
+    const { created } = await gradedAttempt(s.token);
+    const res = await call(deleteSession, `/api/sessions/${s.sessionId}`, { method: "DELETE", token: s.token, id: s.sessionId });
+    expect(res.status).toBe(204);
+    expect(memory.state.attempts.size + memory.state.results.size + memory.state.transcripts.size).toBe(0);
+    await expectError(await call(getAttempt, `/api/attempts/${created.attemptId}`, { token: s.token, id: created.attemptId }), 401, "unauthorized");
+    const other = await newSession();
+    await expectError(await call(getAttempt, `/api/attempts/${created.attemptId}`, { token: other.token, id: created.attemptId }), 404, "not_found");
+  });
+
+  it("will not delete someone else's session", async () => {
+    const a = await newSession();
+    const b = await newSession();
+    await expectError(await call(deleteSession, `/api/sessions/${b.sessionId}`, { method: "DELETE", token: a.token, id: b.sessionId }), 404, "not_found");
+    expect(memory.state.sessions.size).toBe(2);
+  });
+});
+
+describe("questions, demo, health, cron", () => {
+  it("serves the question bank with cache headers", async () => {
+    const res = await call(questions, "/api/questions");
+    const list = await expectShape(res, 200, questionsSchema);
+    expect(list).toHaveLength(8);
+    expect(res.headers.get("cache-control")).toContain("s-maxage");
+  });
+
+  it("serves a labelled sample report without touching any provider", async () => {
+    const report = await expectShape(await call(demo, "/api/demo/sample"), 200, reportSchema);
+    expect(report.sample?.label).toBe("contoh");
+    expect(report.verdict).toBe("meaningful");
+    expect(fake.calls).toEqual({ groq: 0, cloudflare: 0, chat: 0 });
+  });
+
+  it("reports provider status without leaking any secret", async () => {
+    const res = await call(health, "/api/health");
+    const text = await res.text();
+    expect(res.status).toBe(200);
+    for (const secret of Object.values(SECRETS).filter((v) => v.includes("SECRET"))) expect(text).not.toContain(secret);
+    expect(JSON.parse(text)).toMatchObject({ status: "ok", mode: "normal", providers: { engine_a: { configured: true } } });
+  });
+
+  it("protects the cleanup cron with the cron secret", async () => {
+    await expectError(await call(cleanup, "/api/cron/cleanup"), 401, "unauthorized");
+    const res = await call(cleanup, "/api/cron/cleanup", { headers: { authorization: `Bearer ${SECRETS.CRON_SECRET}` } });
+    expect(res.status).toBe(200);
+  });
+});
+
+describe("POST /api/attempts", () => {
+  it("transcribes with both engines in parallel and stores no audio", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    expect(created).toMatchObject({ questionId: "q2", audioSeconds: 10, displaySource: "engine_a", flags: [], mode: "normal" });
+    expect(Object.keys(created.transcripts).sort()).toEqual(["engine_a", "engine_b"]);
+    expect(JSON.stringify([...memory.state.attempts.values(), ...memory.state.transcripts.values()])).not.toContain("RIFF");
+  });
+
+  it("keeps going with one engine when the other returns 500, and marks the attempt degraded", async () => {
+    fake.cloudflare.push({ status: 500 }, { status: 500 });
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    expect(fake.calls.cloudflare).toBe(2);
+    expect(created.flags).toEqual(["engine_b_failed", "degraded"]);
+    expect(Object.keys(created.transcripts)).toEqual(["engine_a"]);
+  });
+
+  it("retries once after a 429 and succeeds", async () => {
+    fake.groq.push({ status: 429, headers: { "retry-after": "1" } });
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    expect(fake.calls.groq).toBe(2);
+    expect(created.flags).toEqual([]);
+  });
+
+  it("treats a timeout as a failed engine", async () => {
+    fake.groq.push("timeout", "timeout");
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    expect(created.flags).toEqual(["engine_a_failed", "degraded"]);
+    expect(created.displaySource).toBe("engine_b");
+  });
+
+  it("answers 502 when both engines fail", async () => {
+    fake.groq.push({ status: 500 }, { status: 500 });
+    fake.cloudflare.push({ status: 503 }, { status: 503 });
+    const s = await newSession();
+    const err = await expectError(await postAttempt(s.token), 502, "transcription_failed");
+    expect(err.details).toEqual({ engine_a: "http_500", engine_b: "http_503" });
+  });
+
+  it("replays an Idempotency-Key without spending quota again", async () => {
+    const s = await newSession();
+    const headers = { "idempotency-key": "upload-1234" };
+    const first = await expectShape(await postAttempt(s.token, attemptForm(), headers), 201, attemptCreatedSchema);
+    const second = await expectShape(await postAttempt(s.token, attemptForm(), headers), 201, attemptCreatedSchema);
+    expect(second.attemptId).toBe(first.attemptId);
+    expect(fake.calls).toMatchObject({ groq: 1, cloudflare: 1 });
+  });
+
+  it("validates the audio with clear errors", async () => {
+    const s = await newSession();
+    await expectError(await postAttempt(s.token, attemptForm({}, 3)), 400, "audio_too_short");
+    const stereo = attemptForm();
+    stereo.set("audio", new File([makeWav({ seconds: 10, channels: 2 })], "a.wav"));
+    await expectError(await postAttempt(s.token, stereo), 415, "unsupported_audio");
+    await expectError(await postAttempt(s.token, attemptForm({ questionId: "q99" })), 400, "invalid_question");
+    expect(fake.calls.groq).toBe(0);
+  });
+
+  it("limits attempts to 5 per hour per IP", async () => {
+    const s = await newSession();
+    for (let k = 0; k < 5; k++) await transcribedAttempt(s.token);
+    const err = await expectError(await postAttempt(s.token), 429, "rate_limited");
+    expect(err.retryAfterSec).toBeGreaterThan(0);
+  });
+
+  it("closes new attempts at 95% of both grader budgets", async () => {
+    memory.setUsage("groq_llm:openai/gpt-oss-120b", "tokens", 196_000);
+    memory.setUsage("groq_llm:qwen/qwen3.8-27b", "tokens", 196_000);
+    const s = await newSession();
+    const err = await expectError(await postAttempt(s.token), 429, "budget_exhausted");
+    expect(err.retryAfterSec).toBeGreaterThan(0);
+    expect(fake.calls.groq).toBe(0);
+  });
+
+  it("turns engine B off in saver mode when Cloudflare neurons run low", async () => {
+    memory.setUsage("cloudflare_whisper", "neurons", 8_200);
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    expect(created.mode).toBe("saver");
+    expect(created.flags).toEqual(["engine_b_skipped", "degraded"]);
+    expect(fake.calls.cloudflare).toBe(0);
+  });
+});
+
+describe("correction, grading and report", () => {
+  it("runs the full loop: correct, grade 3x per version, and build an honest report", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    const correction = await expectShape(await postCorrection(s.token, created.attemptId, { correctedText: CORRECTED }), 200, correctionResultSchema);
+    expect(correction.alignments.engine_a?.wer).toBe(0);
+    expect(correction.alignments.engine_b).toMatchObject({ s: 2, d: 0, i: 1, n: 22 });
+    expect(correction.missedTerms).toEqual([
+      { term: "kubernetes", kind: "term", heardAs: "cooper nettie", source: "engine_b" },
+      { term: "40", kind: "number", heardAs: "14", source: "engine_b" },
+    ]);
+
+    const report = await expectShape(await postGrade(s.token, created.attemptId, { company: "Acme", position: "Backend Engineer" }), 200, reportSchema);
+    expect(fake.calls.chat).toBe(6);
+    expect(report).toMatchObject({
+      heardSource: "engine_b",
+      scores: { true: [8, 8, 8], heard: [6, 6, 6] },
+      median: { true: 8, heard: 6 },
+      gap: 2,
+      verdict: "meaningful",
+      graderModel: "openai/gpt-oss-120b",
+      runsPerVersion: 3,
+    });
+    expect(report.runs.true.map((r) => r.seed)).toEqual([11, 22, 33]);
+    expect(report.tips.map((t) => t.id)).toEqual(["T1", "T2", "T5"]);
+    expect(report.emailTemplate.body).toContain("Dear Acme recruitment team");
+
+    const again = await expectShape(await postGrade(s.token, created.attemptId), 200, reportSchema);
+    expect(again).toEqual(report);
+    expect(fake.calls.chat).toBe(6);
+
+    const stored = await expectShape(await call(getAttempt, `/api/attempts/${created.attemptId}`, { token: s.token, id: created.attemptId }), 200, reportSchema);
+    expect(stored.gap).toBe(2);
+  });
+
+  it("shows transcripts before grading", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    const view = await expectShape(await call(getAttempt, `/api/attempts/${created.attemptId}`, { token: s.token, id: created.attemptId }), 200, attemptPendingSchema);
+    expect(view.status).toBe("transcribed");
+  });
+
+  it("blocks grading before correction with 409 invalid_state", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    await expectError(await postGrade(s.token, created.attemptId), 409, "invalid_state");
+  });
+
+  it("asks for confirmation when a correction looks like a rewrite, then flags the attempt", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    const rewrite = "Honestly my best project was redesigning the whole onboarding flow for new customers at a fintech startup last summer.";
+    const err = await expectError(await postCorrection(s.token, created.attemptId, { correctedText: rewrite }), 422, "rewrite_suspected");
+    expect(err.details.reasons).toContain("edit_ratio");
+    const ok = await expectShape(await postCorrection(s.token, created.attemptId, { correctedText: rewrite, confirmRewrite: true }), 200, correctionResultSchema);
+    expect(ok.flags).toEqual(["rewrite_suspected", "rewrite_confirmed"]);
+  });
+
+  it("retries an invalid grader answer once, then answers 502 and leaves the attempt gradable", async () => {
+    fake.chat = () => chatOk("not json at all");
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    await postCorrection(s.token, created.attemptId, { correctedText: CORRECTED });
+    await expectError(await postGrade(s.token, created.attemptId), 502, "grader_invalid_output");
+    expect(memory.state.attempts.get(created.attemptId)?.status).toBe("corrected");
+    fake.chat = null;
+    await expectShape(await postGrade(s.token, created.attemptId), 200, reportSchema);
+  });
+
+  it("switches the whole next attempt to the fallback model when per-minute tokens run low", async () => {
+    fake.chat = (user) => chatOk(JSON.stringify(scoresFor(user)), "500");
+    const s = await newSession();
+    await gradedAttempt(s.token);
+    expect(new Set(fake.chatModels)).toEqual(new Set(["openai/gpt-oss-120b"]));
+    fake.chatModels = [];
+    const { report } = await gradedAttempt(s.token);
+    expect(report.graderModel).toBe("qwen/qwen3.8-27b");
+    expect(new Set(fake.chatModels)).toEqual(new Set(["qwen/qwen3.8-27b"]));
+  });
+
+  it("grades 2x per version in saver mode", async () => {
+    memory.setUsage("groq_whisper", "audio_seconds", 24_000);
+    const s = await newSession();
+    const { report } = await gradedAttempt(s.token);
+    expect(report).toMatchObject({ mode: "saver", runsPerVersion: 2, scores: { true: [8, 8], heard: [6, 6] } });
+  });
+
+  it("hides another session's attempt behind 404", async () => {
+    const a = await newSession();
+    const b = await newSession();
+    const created = await transcribedAttempt(a.token);
+    await expectError(await postCorrection(b.token, created.attemptId, { correctedText: CORRECTED }), 404, "not_found");
+    await expectError(await call(getAttempt, "/api/attempts/not-a-uuid", { token: a.token, id: "not-a-uuid" }), 404, "not_found");
+  });
+});
+
+describe("GET /api/attempts/{id}/compare", () => {
+  it("shows what changed after a re-recording", async () => {
+    const s = await newSession();
+    const { created: parent } = await gradedAttempt(s.token);
+    const fixedB = "I deployed our payment service on Kubernetes in 2023 with a team of twelve engineers and we cut latency by fourteen percent.";
+    fake.cloudflare.push({ status: 200, body: { success: true, result: { text: fixedB } } });
+    const { created: child } = await gradedAttempt(s.token, attemptForm({ parentAttemptId: parent.attemptId }));
+    const diff = await expectShape(await call(compare, `/api/attempts/${child.attemptId}/compare`, { token: s.token, id: child.attemptId }), 200, compareSchema);
+    // Kubernetes is now heard, so the heard version stops losing points and the gap closes from 2 to 0.
+    expect(diff).toEqual({ parentId: parent.attemptId, deltaWer: { engine_a: 0, engine_b: -0.0909 }, deltaGap: -2, newlyCaughtTerms: ["kubernetes"] });
+  });
+
+  it("needs a graded parent", async () => {
+    const s = await newSession();
+    const parent = await transcribedAttempt(s.token);
+    const { created: child } = await gradedAttempt(s.token, attemptForm({ parentAttemptId: parent.attemptId }));
+    await expectError(await call(compare, `/api/attempts/${child.attemptId}/compare`, { token: s.token, id: child.attemptId }), 409, "not_graded");
+  });
+});
