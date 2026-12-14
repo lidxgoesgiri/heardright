@@ -237,10 +237,10 @@ export const id: Dictionary = {
     gradingSeed: "Seed",
   },
   report: {
-    sampleBadge: "Contoh, data ilustrasi",
+    sampleBadge: "Contoh, suara sintetis",
     sampleCta: "Rekam jawabanmu sendiri",
     sampleNotice:
-      "Contoh ilustrasi yang dibangun dengan aturan penilaian sama seperti rapor asli. Tidak memakai kuota harian.",
+      "Contoh hasil ukur: jawaban berskrip yang dibacakan suara sintetis, dinilai dengan aturan yang sama seperti rapor asli. Tidak memakai kuota harian.",
     verdictMeaningfulTitle: "Kehilangan skor akibat salah dengar ini berarti",
     verdictMeaningfulDesc:
       "Ucapanmu mendapat skor lebih tinggi daripada yang didengar mesin di semua run, tanpa rentang yang bertumpuk dan selisih median minimal 1 poin.",

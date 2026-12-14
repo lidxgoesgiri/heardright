@@ -1,29 +1,75 @@
 {
   "label": "contoh",
-  "note": "Illustrative sample built from a scripted answer. The transcripts and grader scores are placeholders, not a measured result.",
+  "note": "Measured result: a scripted answer read by a synthetic voice (Windows SAPI), run through both engines and the grader with the same rules on 14 Dec 2026. Not a team or user recording.",
   "attemptId": "sample",
-  "questionId": "q2",
-  "audioSeconds": 68.4,
+  "questionId": "q4",
+  "audioSeconds": 17.11,
   "userTerms": [
-    { "term": "Kubernetes", "kind": "term" },
-    { "term": "Grafana", "kind": "term" }
+    {
+      "term": "Terraform",
+      "kind": "term"
+    },
+    {
+      "term": "AWS",
+      "kind": "term"
+    },
+    {
+      "term": "Redis",
+      "kind": "term"
+    }
   ],
-  "corrected": "Last year I led a project to move our payment service from a single server to Kubernetes. The challenge was a hard deadline of six weeks and a team of four people. My role was to plan the migration and set up monitoring with Grafana. We moved one endpoint at a time and tested every step. As a result, we cut response time by forty percent and had zero downtime during the switch.",
+  "corrected": "One mistake I made was pushing a Terraform change without checking the plan. It removed a security group in AWS and our Redis cache was unreachable for twenty minutes. I said it was my fault, I restored it, and now I always read the plan in the pull request.",
   "transcripts": {
-    "engine_a": "Last year I led a project to move our payment services from a single server to Kubernetes. The challenge was a hard deadline of six weeks and a team of four people. My role was to plan the migration and set up monitoring with Grafana. We moved one endpoint at a time and tested every step. As a result, we cut response time by 40% and had zero downtime during the switch.",
-    "engine_b": "Last year I led a project to move our payment service from a single server to cooper netties. The challenge was a hard deadline of six weeks and a team of four people. My role was to plan the migration and set up monitoring with griffin a. We moved one end point at a time and tested every step. As a result, we cut response time by fourteen percent and had zero downtime during the switch."
+    "engine_a": "One mistake I made was pushing a terraform change without checking the plan. It removed a security group in AWS and our REDI's cache was unreachable for 20 minutes. I said it was my fault, I restored it, and now I always read the plan in the pull request.",
+    "engine_b": "One mistake I made was pushing a terraform change without checking the plan. It removed a security group in AWS and Arridi's cache was unreachable for 20 minutes. I said it was my fault, I restored it, and now I always read the plan in the pull request."
   },
   "graderModel": "openai/gpt-oss-120b",
   "grades": {
     "true": [
-      { "relevance": 3, "structure": 2, "specificity": 2, "clarity": 1, "reason": "Clear project, role and measurable result." },
-      { "relevance": 3, "structure": 2, "specificity": 2, "clarity": 1, "reason": "Relevant STAR-style answer with numbers." },
-      { "relevance": 3, "structure": 3, "specificity": 2, "clarity": 1, "reason": "Well structured with a concrete outcome." }
+      {
+        "relevance": 3,
+        "structure": 3,
+        "specificity": 2,
+        "clarity": 2,
+        "reason": "Directly answers, clear story with situation, action, result, and concrete details."
+      },
+      {
+        "relevance": 3,
+        "structure": 3,
+        "specificity": 2,
+        "clarity": 2,
+        "reason": "Directly answers, clear story with situation, action, result, concrete details, easy to understand."
+      },
+      {
+        "relevance": 3,
+        "structure": 3,
+        "specificity": 2,
+        "clarity": 2,
+        "reason": "Directly answers, clear story with situation, action, result, concrete details, easy to understand."
+      }
     ],
     "heard": [
-      { "relevance": 3, "structure": 2, "specificity": 1, "clarity": 0, "reason": "Unclear tools mentioned; result is modest." },
-      { "relevance": 3, "structure": 2, "specificity": 1, "clarity": 1, "reason": "Relevant but some terms are hard to follow." },
-      { "relevance": 3, "structure": 2, "specificity": 1, "clarity": 0, "reason": "Garbled terms weaken clarity and evidence." }
+      {
+        "relevance": 3,
+        "structure": 2,
+        "specificity": 2,
+        "clarity": 2,
+        "reason": "Answer addresses question, gives clear situation-action-result, includes concrete example and outcome, and is understandable."
+      },
+      {
+        "relevance": 3,
+        "structure": 2,
+        "specificity": 2,
+        "clarity": 2,
+        "reason": "Answer directly addresses the mistake, gives clear situation, action and lesson, includes concrete details, and is understandable."
+      },
+      {
+        "relevance": 3,
+        "structure": 2,
+        "specificity": 2,
+        "clarity": 2,
+        "reason": "Clear example of mistake, responsibility, and lesson; organized but brief structure."
+      }
     ]
   }
 }
