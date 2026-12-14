@@ -10,7 +10,7 @@ import { GET as getAttempt } from "@/app/api/attempts/[id]/route";
 import { GET as compare } from "@/app/api/attempts/[id]/compare/route";
 import { POST as correct } from "@/app/api/attempts/[id]/correction/route";
 import { POST as grade } from "@/app/api/attempts/[id]/grade/route";
-import { POST as createAttemptRoute } from "@/app/api/attempts/route";
+import { POST as createAttemptRoute, GET as listAttemptsRoute } from "@/app/api/attempts/route";
 import { GET as cleanup } from "@/app/api/cron/cleanup/route";
 import { GET as demo } from "@/app/api/demo/sample/route";
 import { GET as health } from "@/app/api/health/route";
@@ -28,6 +28,7 @@ import {
   errorSchema,
   questionsSchema,
   reportSchema,
+  sessionAttemptsSchema,
   sessionCreatedSchema,
 } from "@/lib/schemas";
 import type { MemoryDb } from "./helpers/memory-db";
@@ -320,11 +321,31 @@ describe("POST /api/attempts", () => {
     expect(fake.calls.groq).toBe(0);
   });
 
+  it("rejects a silent recording before any engine call and before the hourly limit", async () => {
+    const s = await newSession();
+    const silent = attemptForm();
+    silent.set("audio", new File([makeWav({ seconds: 6, silent: true })], "silent.wav", { type: "audio/wav" }));
+    for (let k = 0; k < 6; k++) await expectError(await postAttempt(s.token, silent), 422, "no_speech_detected");
+    expect(fake.calls).toMatchObject({ groq: 0, cloudflare: 0 });
+    await transcribedAttempt(s.token);
+  });
+
   it("limits attempts to 5 per hour per IP", async () => {
     const s = await newSession();
     for (let k = 0; k < 5; k++) await transcribedAttempt(s.token);
     const err = await expectError(await postAttempt(s.token), 429, "rate_limited");
     expect(err.retryAfterSec).toBeGreaterThan(0);
+  });
+
+  it("lets HEARDRIGHT_ATTEMPTS_PER_HOUR override the hourly limit", async () => {
+    process.env.HEARDRIGHT_ATTEMPTS_PER_HOUR = "2";
+    try {
+      const s = await newSession();
+      for (let k = 0; k < 2; k++) await transcribedAttempt(s.token);
+      await expectError(await postAttempt(s.token), 429, "rate_limited");
+    } finally {
+      delete process.env.HEARDRIGHT_ATTEMPTS_PER_HOUR;
+    }
   });
 
   it("closes new attempts at 95% of both grader budgets", async () => {
@@ -404,6 +425,17 @@ describe("correction, grading and report", () => {
     expect(ok.flags).toEqual(["rewrite_suspected", "rewrite_confirmed"]);
   });
 
+  it("clears rewrite_suspected when an honest correction follows a 422 warning", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    const rewrite = "Honestly my best project was redesigning the whole onboarding flow for new customers at a fintech startup last summer.";
+    await expectError(await postCorrection(s.token, created.attemptId, { correctedText: rewrite }), 422, "rewrite_suspected");
+    const honest = await expectShape(await postCorrection(s.token, created.attemptId, { correctedText: CORRECTED }), 200, correctionResultSchema);
+    expect(honest.flags).not.toContain("rewrite_suspected");
+    const report = await expectShape(await postGrade(s.token, created.attemptId), 200, reportSchema);
+    expect(report.flags).not.toContain("rewrite_suspected");
+  });
+
   it("retries an invalid grader answer once, then answers 502 and leaves the attempt gradable", async () => {
     fake.chat = () => chatOk("not json at all");
     const s = await newSession();
@@ -454,10 +486,43 @@ describe("GET /api/attempts/{id}/compare", () => {
     expect(diff).toEqual({ parentId: parent.attemptId, deltaWer: { engine_a: 0, engine_b: -0.0909 }, deltaGap: -2, newlyCaughtTerms: ["kubernetes"] });
   });
 
+  it("includes parentAttemptId on the pending view and the graded report of a re-recording", async () => {
+    const s = await newSession();
+    const { created: parent } = await gradedAttempt(s.token);
+    const child = await transcribedAttempt(s.token, attemptForm({ parentAttemptId: parent.attemptId }));
+    const view = (id: string) => call(getAttempt, `/api/attempts/${id}`, { token: s.token, id });
+    const pending = await expectShape(await view(child.attemptId), 200, attemptPendingSchema);
+    expect(pending.parentAttemptId).toBe(parent.attemptId);
+    await postCorrection(s.token, child.attemptId, { correctedText: CORRECTED });
+    const report = await expectShape(await postGrade(s.token, child.attemptId), 200, reportSchema);
+    expect(report.parentAttemptId).toBe(parent.attemptId);
+    expect((await expectShape(await view(child.attemptId), 200, reportSchema)).parentAttemptId).toBe(parent.attemptId);
+    expect((await expectShape(await view(parent.attemptId), 200, reportSchema)).parentAttemptId).toBeNull();
+  });
+
   it("needs a graded parent", async () => {
     const s = await newSession();
     const parent = await transcribedAttempt(s.token);
     const { created: child } = await gradedAttempt(s.token, attemptForm({ parentAttemptId: parent.attemptId }));
     await expectError(await call(compare, `/api/attempts/${child.attemptId}/compare`, { token: s.token, id: child.attemptId }), 409, "not_graded");
+  });
+});
+
+describe("GET /api/attempts", () => {
+  it("lists only the caller session's attempts, newest first", async () => {
+    const a = await newSession();
+    const b = await newSession();
+    const { created: first } = await gradedAttempt(a.token);
+    const second = await transcribedAttempt(a.token);
+    await transcribedAttempt(b.token);
+    await expectError(await call(listAttemptsRoute, "/api/attempts"), 401, "unauthorized");
+
+    const res = await call(listAttemptsRoute, "/api/attempts", { token: a.token });
+    const body = await expectShape(res, 200, sessionAttemptsSchema);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(body.attempts.map((x) => x.attemptId)).toEqual([second.attemptId, first.attemptId]);
+    expect(body.attempts[0]).toMatchObject({ questionId: "q2", status: "transcribed", parentAttemptId: null });
+    expect(body.attempts[0].verdict).toBeUndefined();
+    expect(body.attempts[1]).toMatchObject({ status: "graded", verdict: "meaningful", gap: 2 });
   });
 });

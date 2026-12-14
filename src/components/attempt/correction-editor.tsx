@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, CheckCircle2 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { ErrorState } from "@/components/error-state";
 import { Alert } from "@/components/ui/alert";
@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { formatTemplate } from "@/i18n";
@@ -31,28 +30,20 @@ import { checkCorrection, GUARD_MAX_EDIT_PCT } from "@/lib/text/guard";
 import { applyHint, engineDiffHints } from "@/lib/text/hints";
 import { normalize } from "@/lib/text/normalize";
 
-type EmailDetails = {
-  company: string;
-  position: string;
-  interviewDate: string;
-};
-
 // Same limit as correctionBody in src/lib/schemas.ts (checked after trimming).
 const MAX_CORRECTION_CHARS = 2000;
 const SHOW_COUNT_FROM = 1800;
 
 export function CorrectionEditor({
   attempt,
-  initialEmail,
   onCorrected,
   onStartGrading,
   onSyncAttempt,
   headingRef,
 }: {
   attempt: AttemptPending;
-  initialEmail?: Partial<EmailDetails>;
   onCorrected?: (correctedText: string, result: CorrectionResult) => void;
-  onStartGrading: (emailDetails: EmailDetails) => void;
+  onStartGrading: () => void;
   onSyncAttempt: () => void;
   headingRef?: React.RefObject<HTMLHeadingElement | null>;
 }) {
@@ -65,10 +56,10 @@ export function CorrectionEditor({
   const [correctedText, setCorrectedText] = useState(
     attempt.transcripts.corrected?.text ?? shownText,
   );
-  const [company, setCompany] = useState(initialEmail?.company ?? "");
-  const [position, setPosition] = useState(initialEmail?.position ?? "");
-  const [interviewDate, setInterviewDate] = useState(initialEmail?.interviewDate ?? "");
   const [submitting, setSubmitting] = useState(false);
+  // One hint popover open at a time; a used hint shows a check and cannot be applied twice.
+  const [openHintKey, setOpenHintKey] = useState<string | null>(null);
+  const [appliedHints, setAppliedHints] = useState<ReadonlySet<string>>(() => new Set());
   const [correctionResult, setCorrectionResult] = useState<CorrectionResult | null>(
     attempt.status === "corrected" && attempt.alignments
       ? {
@@ -184,41 +175,75 @@ export function CorrectionEditor({
             <>
               <p className="mt-1 text-xs text-ink-muted">{t.attempt.diffHintsClick}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {diffHints.map((hint) => (
-                  <Popover key={`${hint.at}-${hint.shown}`}>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[6px] border border-border-subtle bg-canvas px-3 py-1.5 font-mono text-sm text-ink transition-colors duration-[160ms] hover:border-pencil cursor-pointer"
-                      >
-                        <span className="border-b-2 border-dotted border-pencil pb-0.5">
-                          {hint.shown}
-                        </span>
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent>
-                      <p className="text-xs text-ink-muted">
-                        {altSource === "engine_b" ? t.attempt.engineBHeard : t.attempt.engineAHeard}
-                      </p>
-                      <p className="mt-1 font-mono text-base font-medium text-ink">{hint.alt}</p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        className="mt-3 w-full"
-                        onClick={() => {
-                          setCorrectedText((prev) => applyHint(prev, hint));
-                          setCorrectionResult(null);
-                        }}
-                      >
-                        {t.attempt.useAltWord}
-                      </Button>
-                    </PopoverContent>
-                  </Popover>
-                ))}
+                {diffHints.map((hint) => {
+                  const key = `${hint.at}-${hint.shown}`;
+                  const applied = appliedHints.has(key);
+                  return (
+                    <Popover key={key} open={openHintKey === key} onOpenChange={(o) => setOpenHintKey(o ? key : null)}>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={applied ? `${hint.shown} → ${hint.alt} (${t.attempt.hintApplied})` : undefined}
+                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-[6px] border px-3 py-1.5 font-mono text-sm transition-colors duration-[160ms] cursor-pointer ${
+                            applied
+                              ? "border-heard-right/45 bg-heard-right-tint text-ink"
+                              : "border-border-subtle bg-canvas text-ink hover:border-pencil"
+                          }`}
+                        >
+                          {applied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-heard-right" strokeWidth={2} aria-hidden="true" />
+                              <span>{hint.alt}</span>
+                            </>
+                          ) : (
+                            <span className="border-b-2 border-dotted border-pencil pb-0.5">{hint.shown}</span>
+                          )}
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent>
+                        <p className="text-xs text-ink-muted">
+                          {altSource === "engine_b" ? t.attempt.engineBHeard : t.attempt.engineAHeard}
+                        </p>
+                        <p className="mt-1 font-mono text-base font-medium text-ink">{hint.alt}</p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="mt-3 w-full"
+                          disabled={applied}
+                          onClick={() => {
+                            setCorrectedText((prev) => applyHint(prev, hint));
+                            setCorrectionResult(null);
+                            setAppliedHints((prev) => new Set(prev).add(key));
+                            setOpenHintKey(null);
+                          }}
+                        >
+                          {applied && <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+                          <span>{applied ? t.attempt.hintApplied : t.attempt.useAltWord}</span>
+                        </Button>
+                      </PopoverContent>
+                    </Popover>
+                  );
+                })}
               </div>
             </>
           )}
+
+          <details className="mt-4 border-t border-border-subtle pt-3">
+            <summary className="cursor-pointer text-sm text-ink-muted transition-colors duration-[160ms] hover:text-ink">
+              {t.attempt.showFullTranscripts}
+            </summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {([shownSource, altSource] as const).map((src) => (
+                <div key={src} className="rounded-[8px] border border-border-subtle bg-canvas p-3">
+                  <p className="text-xs font-medium text-ink-muted">{t.engines[src]}</p>
+                  <p className="mt-1.5 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-ink">
+                    {attempt.transcripts[src]?.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </details>
         </section>
       )}
 
@@ -313,59 +338,13 @@ export function CorrectionEditor({
               );
             })}
             <Badge variant={correctionResult.missedTerms.length > 0 ? "pencil" : "heardRight"} className="font-mono text-xs">
-              {correctionResult.missedTerms.length} missed terms
+              {correctionResult.missedTerms.length === 1
+                ? t.attempt.missedTermsOne
+                : formatTemplate(t.attempt.missedTermsCount, { count: correctionResult.missedTerms.length })}
             </Badge>
           </div>
 
-          {/* Optional email metadata fields */}
-          <div className="border-t border-border-subtle pt-4">
-            <h3 className="text-sm font-medium text-ink">{t.attempt.emailFieldsTitle}</h3>
-            <p className="mt-0.5 text-xs text-ink-muted">{t.attempt.emailFieldsDesc}</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="email-company" className="mb-1 block text-xs text-ink-muted">
-                  {t.attempt.companyLabel}
-                </label>
-                <Input
-                  id="email-company"
-                  maxLength={80}
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                  placeholder={t.attempt.companyPlaceholder}
-                />
-              </div>
-              <div>
-                <label htmlFor="email-position" className="mb-1 block text-xs text-ink-muted">
-                  {t.attempt.positionLabel}
-                </label>
-                <Input
-                  id="email-position"
-                  maxLength={80}
-                  value={position}
-                  onChange={(e) => setPosition(e.target.value)}
-                  placeholder={t.attempt.positionPlaceholder}
-                />
-              </div>
-              <div>
-                <label htmlFor="email-date" className="mb-1 block text-xs text-ink-muted">
-                  {t.attempt.dateLabel}
-                </label>
-                <Input
-                  id="email-date"
-                  maxLength={40}
-                  value={interviewDate}
-                  onChange={(e) => setInterviewDate(e.target.value)}
-                  placeholder={t.attempt.datePlaceholder}
-                />
-              </div>
-            </div>
-          </div>
-
-          <Button
-            type="button"
-            size="lg"
-            onClick={() => onStartGrading({ company, position, interviewDate })}
-          >
+          <Button type="button" size="lg" onClick={onStartGrading}>
             <span>{t.attempt.gradeBothBtn}</span>
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Button>

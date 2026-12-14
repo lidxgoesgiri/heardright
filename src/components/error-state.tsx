@@ -18,17 +18,22 @@ function formatCountdown(sec: number): string {
 
 type ErrorLike = ApiClientError | { code: string; message?: string; retryAfterSec?: number };
 
+type ErrorStateProps = {
+  error: ErrorLike;
+  onRetry?: () => void;
+  retryLabel?: string;
+  fallbackAttemptHref?: string;
+  /** Called with true while a rate-limit countdown runs, false when it ends or the error goes away. */
+  onCooldownChange?: (active: boolean) => void;
+};
+
 function ErrorStateInner({
   error,
   onRetry,
   retryLabel,
   fallbackAttemptHref,
-}: {
-  error: ErrorLike;
-  onRetry?: () => void;
-  retryLabel?: string;
-  fallbackAttemptHref?: string;
-}) {
+  onCooldownChange,
+}: ErrorStateProps) {
   const { t } = useApp();
   const initialCountdown = error.code === "rate_limited" ? Math.max(1, Math.ceil(error.retryAfterSec ?? 30)) : 0;
   const [remaining, setRemaining] = useState(initialCountdown);
@@ -55,6 +60,12 @@ function ErrorStateInner({
   const canRetryNow = Boolean(onRetry) && (code !== "rate_limited" || remaining === 0);
   // The alert is a live region: a number that changes every second must stay out of it, or screen readers repeat it.
   const ticking = code === "rate_limited" && remaining > 0;
+
+  // Lets the page lock its own submit button for as long as the countdown runs. Pass a stable callback (a state setter).
+  useEffect(() => {
+    onCooldownChange?.(ticking);
+    return () => onCooldownChange?.(false);
+  }, [ticking, onCooldownChange]);
 
   return (
     <Alert variant={code === "rate_limited" ? "caution" : "pencil"} aria-live="polite">
@@ -113,12 +124,7 @@ function ErrorStateInner({
   );
 }
 
-export function ErrorState(props: {
-  error: ErrorLike;
-  onRetry?: () => void;
-  retryLabel?: string;
-  fallbackAttemptHref?: string;
-}) {
+export function ErrorState(props: ErrorStateProps) {
   const key = `${props.error.code}-${props.error.retryAfterSec ?? 0}-${props.error.message ?? ""}`;
   return <ErrorStateInner key={key} {...props} />;
 }

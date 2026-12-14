@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/components/providers";
+import { formatTemplate } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -14,6 +15,27 @@ export type TermChip = {
 };
 
 const MAX_TERMS = 10;
+const MAX_TERM_CHARS = 40;
+
+/** Splits a typed or pasted list on commas or semicolons and appends new terms, unique case-insensitively, up to `max`. */
+export function parseTermDraft(
+  raw: string,
+  existing: TermChip[],
+  kind: "term" | "name",
+  max = MAX_TERMS,
+): { next: TermChip[]; added: number; duplicates: string[]; capped: boolean } {
+  const next = [...existing];
+  const duplicates: string[] = [];
+  let capped = false;
+  for (const part of raw.split(/[,;]/)) {
+    const term = part.trim().slice(0, MAX_TERM_CHARS).trim();
+    if (!term) continue;
+    if (next.some((c) => c.term.toLowerCase() === term.toLowerCase())) duplicates.push(term);
+    else if (next.length >= max) capped = true;
+    else next.push({ term, kind });
+  }
+  return { next, added: next.length - existing.length, duplicates, capped };
+}
 
 export function TermChipsInput({
   value,
@@ -27,21 +49,27 @@ export function TermChipsInput({
   const { t } = useApp();
   const [draft, setDraft] = useState("");
   const [kind, setKind] = useState<"term" | "name">("term");
+  const [feedback, setFeedback] = useState("");
 
   function handleAdd(e?: FormEvent) {
     e?.preventDefault();
-    const cleaned = draft.trim().slice(0, 40);
-    if (!cleaned || value.length >= MAX_TERMS) return;
-    if (value.some((v) => v.term.toLowerCase() === cleaned.toLowerCase())) {
-      setDraft("");
-      return;
-    }
-    onChange([...value, { term: cleaned, kind }]);
+    if (!draft.trim()) return;
+    const result = parseTermDraft(draft, value, kind);
+    if (result.added > 0) onChange(result.next);
     setDraft("");
+    setFeedback(
+      [
+        result.duplicates.length ? formatTemplate(t.record.termsDuplicate, { terms: result.duplicates.join(", ") }) : "",
+        result.capped ? t.record.termsLimitReached : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
   }
 
   function handleRemove(term: string) {
     onChange(value.filter((item) => item.term !== term));
+    setFeedback("");
   }
 
   function handleToggleKind(term: string) {
@@ -67,14 +95,18 @@ export function TermChipsInput({
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <Input
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setFeedback("");
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
               handleAdd();
             }
           }}
-          maxLength={40}
+          // A pasted comma list holds up to 10 terms of 40 characters each.
+          maxLength={MAX_TERMS * (MAX_TERM_CHARS + 2)}
           disabled={disabled || value.length >= MAX_TERMS}
           placeholder={t.record.termsPlaceholder}
           aria-label={t.record.termsTitle}
@@ -86,7 +118,8 @@ export function TermChipsInput({
           onValueChange={(v) => {
             if (v === "term" || v === "name") setKind(v);
           }}
-          aria-label="Term type"
+          aria-label={t.record.termTypeLabel}
+          className="w-fit shrink-0 self-start sm:self-auto"
         >
           <ToggleGroupItem value="term">{t.record.termKindTerm}</ToggleGroupItem>
           <ToggleGroupItem value="name">{t.record.termKindName}</ToggleGroupItem>
@@ -101,6 +134,10 @@ export function TermChipsInput({
           <span>{t.record.termsAdd}</span>
         </Button>
       </div>
+
+      <p role="status" className={feedback ? "mt-2 text-xs text-ink-muted" : "sr-only"}>
+        {feedback}
+      </p>
 
       {value.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">

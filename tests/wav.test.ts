@@ -14,7 +14,19 @@ const errorOf = (fn: () => unknown) => {
 
 describe("WAV validator", () => {
   it("accepts PCM 16-bit mono 16 kHz and returns the duration", () => {
-    expect(validateWav(makeWav({ seconds: 10 }))).toEqual({ durationSec: 10 });
+    expect(validateWav(makeWav({ seconds: 10 })).durationSec).toBe(10);
+  });
+  it("rejects silent PCM recordings with 422 no_speech_detected", () => {
+    expect(errorOf(() => validateWav(makeWav({ seconds: 6, silent: true })))).toEqual({
+      status: 422,
+      code: "no_speech_detected",
+    });
+  });
+  it("accepts audible speech-level WAV and returns rms and peak", () => {
+    const res = validateWav(makeWav({ seconds: 10 }));
+    expect(res.durationSec).toBe(10);
+    expect(res.rms).toBeGreaterThan(0.002);
+    expect(res.peak).toBeGreaterThan(0.015);
   });
   it("rejects the wrong sample rate", () => {
     expect(errorOf(() => validateWav(makeWav({ seconds: 10, rate: 44100 })))).toEqual({ status: 415, code: "unsupported_audio" });

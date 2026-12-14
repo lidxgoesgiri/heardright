@@ -10,7 +10,9 @@ import {
   modeSchema,
   questionsSchema,
   reportSchema,
+  sessionAttemptsSchema,
   sessionCreatedSchema,
+  type AttemptSummary,
   type Report,
 } from "@/lib/schemas";
 import { align, werStats } from "@/lib/text/align";
@@ -19,7 +21,7 @@ import { collectKeywords, findMissedTerms } from "@/lib/text/keywords";
 import { normalize } from "@/lib/text/normalize";
 import { judgeGap } from "@/lib/scoring";
 import { selectTips } from "@/lib/tips";
-import { buildEmail } from "@/lib/email";
+import { buildEmail, EMAIL_VERSION } from "@/lib/email";
 
 export type StoredSession = {
   sessionId: string;
@@ -108,6 +110,31 @@ export function writeStoredSession(session: StoredSession | null) {
   }
 }
 
+const CONSENT_DRAFT_KEY = "hr.consentDraft";
+
+/** Research consent as /start shows it: an unsaved tick wins over the stored session, so a reload keeps it. */
+export function readConsentChoice(): boolean {
+  try {
+    const draft = window.localStorage.getItem(CONSENT_DRAFT_KEY);
+    if (draft === "true" || draft === "false") return draft === "true";
+  } catch {
+    // Storage blocked: fall back to the session.
+  }
+  return readStoredSession()?.consentResearch ?? false;
+}
+
+/** Stores an unsaved consent tick; `null` drops it once the session holds the choice or is deleted. */
+export function writeConsentDraft(value: boolean | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (value === null) window.localStorage.removeItem(CONSENT_DRAFT_KEY);
+    else window.localStorage.setItem(CONSENT_DRAFT_KEY, String(value));
+    window.dispatchEvent(new CustomEvent(SESSION_CHANGE_EVENT));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export function generateIdempotencyKey(): string {
   const bytes = new Uint8Array(12);
   if (typeof crypto !== "undefined" && crypto.getRandomValues) {
@@ -145,6 +172,7 @@ type MockAttemptRecord = {
   attemptId: string;
   questionId: string;
   parentAttemptId?: string;
+  createdAt?: string;
   audioSeconds: number;
   userTerms: Array<{ term: string; kind: "term" | "name" }>;
   status: "transcribed" | "corrected" | "graded";
@@ -259,7 +287,7 @@ function buildMockSampleReport(): Report {
       grader: "grader-v1",
       gap: "gap-v1",
       tips: "tips-v1",
-      email: "email-v1",
+      email: EMAIL_VERSION,
     },
     sample: { label: demoAttempt.label, note: demoAttempt.note },
   };
@@ -348,6 +376,21 @@ export async function updateSessionConsent(consentResearch: boolean): Promise<St
   return updated;
 }
 
+/**
+ * A consent click on /start. With a session it is saved at once: an unsaved untick would leave the server
+ * counting attempts the user believes they withdrew. Without a session it waits as a draft for the first question.
+ * If saving fails the draft is dropped, so the checkbox shows the stored choice again, and the error is rethrown.
+ */
+export async function changeConsent(value: boolean): Promise<void> {
+  writeConsentDraft(value);
+  if (!readStoredSession()) return;
+  try {
+    await updateSessionConsent(value);
+  } finally {
+    writeConsentDraft(null);
+  }
+}
+
 export async function ensureSession(consentResearch = false): Promise<StoredSession> {
   const existing = readStoredSession();
   if (existing) return existing;
@@ -414,6 +457,7 @@ export async function createAttempt(params: {
       attemptId,
       questionId: params.questionId,
       parentAttemptId: params.parentAttemptId,
+      createdAt: new Date().toISOString(),
       audioSeconds: Math.max(5, Math.min(120, Math.round(((params.audioBlob.size - 44) / 32000) * 100) / 100)),
       userTerms: params.userTerms,
       status: "transcribed",
@@ -461,8 +505,11 @@ export async function fetchAttempt(attemptId: string): Promise<AttemptViewRespon
     const store = readMockStore();
     const record = store[attemptId];
     if (!record) throw new ApiClientError(401, "unauthorized", "Session expired or attempt not found.");
-    if (record.status === "graded" && record.report) return reportSchema.parse(record.report);
+    if (record.status === "graded" && record.report) {
+      return reportSchema.parse({ ...record.report, parentAttemptId: record.parentAttemptId ?? null });
+    }
     return attemptPendingSchema.parse({
+      parentAttemptId: record.parentAttemptId ?? null,
       attemptId: record.attemptId,
       questionId: record.questionId,
       status: record.status,
@@ -608,6 +655,7 @@ export async function gradeAttempt(
       }),
       flags: record.flags,
       sample: { label: "contoh", note: "Mock mode response (NEXT_PUBLIC_USE_MOCK=true)." },
+      parentAttemptId: record.parentAttemptId ?? null,
     };
     record.report = report;
     record.status = "graded";
@@ -631,6 +679,26 @@ export async function gradeAttempt(
   );
   if (!res.ok) throw await parseError(res);
   return reportSchema.parse(await res.json());
+}
+
+/** The current session's recent attempts, newest first; empty before a session exists. */
+export async function fetchSessionAttempts(signal?: AbortSignal): Promise<AttemptSummary[]> {
+  if (USE_MOCK) {
+    return Object.values(readMockStore())
+      .reverse()
+      .map((r) => ({
+        attemptId: r.attemptId,
+        questionId: r.questionId,
+        parentAttemptId: r.parentAttemptId ?? null,
+        status: r.status,
+        createdAt: r.createdAt ?? new Date(0).toISOString(),
+        ...(r.report ? { verdict: r.report.verdict, gap: r.report.gap } : {}),
+      }));
+  }
+  if (!readStoredSession()) return [];
+  const res = await fetchWithSession("/api/attempts", { method: "GET", signal }, { retryOn401: false });
+  if (!res.ok) throw await parseError(res);
+  return sessionAttemptsSchema.parse(await res.json()).attempts;
 }
 
 export async function fetchCompare(attemptId: string): Promise<CompareResult> {
@@ -670,6 +738,7 @@ export async function fetchCompare(attemptId: string): Promise<CompareResult> {
 export async function deleteCurrentSession(): Promise<void> {
   const session = readStoredSession();
   if (!session) return;
+  writeConsentDraft(null);
   if (USE_MOCK) {
     await delay(200);
     writeStoredSession(null);
@@ -683,5 +752,7 @@ export async function deleteCurrentSession(): Promise<void> {
   if (res.status !== 204 && res.status !== 401 && res.status !== 404) {
     throw await parseError(res);
   }
+  // Drain the empty body: Chrome cancels an unread 204 stream and logs the DELETE as net::ERR_ABORTED.
+  await res.text().catch(() => "");
   writeStoredSession(null);
 }

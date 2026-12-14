@@ -353,8 +353,9 @@ export function ScrubHeading({
           className="inline-block will-change-transform"
           style={{
             transform: `translateY(${lerp(12, -5, vanishP).toFixed(1)}px) scale(${lerp(1.03, 0.96, vanishP).toFixed(3)})`,
-            filter: reducedMotion ? "none" : `blur(${lerp(0, 1.4, vanishP).toFixed(2)}px)`,
-            opacity: reducedMotion ? 0.68 : lerp(1, 0.56, vanishP),
+            // Softens but stays legible: a stronger blur turned the word to mush on low-DPI screens.
+            filter: reducedMotion ? "none" : `blur(${lerp(0, 0.6, vanishP).toFixed(2)}px)`,
+            opacity: reducedMotion ? 0.68 : lerp(1, 0.66, vanishP),
           }}
         >
           <MisheardMark kind="crossed-off" tone="pencil" show={p >= 0.78} strokeWidth={2.1} padding={[0, 4]}>

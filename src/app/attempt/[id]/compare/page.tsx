@@ -126,7 +126,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
                     {parentReport.median.true} → {parentReport.median.heard}
                   </p>
                   <p className="mt-1 font-mono text-xs text-ink-muted">
-                    {t.report.scoreGap}: {parentReport.gap > 0 ? `+${parentReport.gap}` : parentReport.gap} ({parentReport.verdict})
+                    {t.report.scoreGap}: {parentReport.gap > 0 ? `+${parentReport.gap}` : parentReport.gap} ({t.report.verdictBadge[parentReport.verdict]})
                   </p>
                 </section>
 
@@ -136,7 +136,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
                     {currentReport.median.true} → {currentReport.median.heard}
                   </p>
                   <p className="mt-1 font-mono text-xs text-ink-muted">
-                    {t.report.scoreGap}: {currentReport.gap > 0 ? `+${currentReport.gap}` : currentReport.gap} ({currentReport.verdict})
+                    {t.report.scoreGap}: {currentReport.gap > 0 ? `+${currentReport.gap}` : currentReport.gap} ({t.report.verdictBadge[currentReport.verdict]})
                   </p>
                 </section>
               </div>

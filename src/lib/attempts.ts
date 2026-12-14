@@ -1,6 +1,7 @@
 import { enforceRateLimit, sha256Hex } from "./auth";
 import { db, type Alignment, type Attempt, type Grade, type MachineSource, type Session, type Transcript } from "./db";
 import { buildEmail, EMAIL_VERSION } from "./email";
+import { env } from "./env";
 import {
   buildGraderMessages,
   GRADER_JSON_SCHEMA,
@@ -46,8 +47,6 @@ export const RULE_VERSIONS = {
   email: EMAIL_VERSION,
 };
 
-export const ATTEMPTS_PER_HOUR = 5;
-export const ATTEMPTS_PER_DAY = 15;
 const ENGINE_TIMEOUT_MS = 25_000;
 const IDEMPOTENCY_WINDOW_MS = 10 * 60_000;
 const GRADING_BUDGET_MS = 50_000;
@@ -79,10 +78,11 @@ async function loadAttempt(session: Session, id: string): Promise<Attempt> {
   return attempt;
 }
 
-async function storedReport(attemptId: string): Promise<Report> {
-  const result = await db.getResult(attemptId);
+async function storedReport(attempt: Pick<Attempt, "id" | "parentAttemptId">): Promise<Report> {
+  const result = await db.getResult(attempt.id);
   if (!result) throw new ApiError(500, "internal_error", "Graded attempt has no stored report.");
-  return result.report;
+  // Reports stored before parentAttemptId existed take it from the attempt row.
+  return { ...result.report, parentAttemptId: attempt.parentAttemptId };
 }
 
 // ---------------------------------------------------------------- step 2: transcribe
@@ -155,8 +155,8 @@ export async function createAttempt(input: CreateAttemptInput) {
   if (mode.mode === "closed") {
     throw new ApiError(429, "budget_exhausted", "Today's free quota is used up. The sample report is still available.", {}, secondsUntilUtcMidnight());
   }
-  await enforceRateLimit(`attempt-ip:${input.ipHash}`, "hour", ATTEMPTS_PER_HOUR);
-  await enforceRateLimit(`attempt-ip:${input.ipHash}`, "day", ATTEMPTS_PER_DAY);
+  await enforceRateLimit(`attempt-ip:${input.ipHash}`, "hour", env.attemptsPerHour());
+  await enforceRateLimit(`attempt-ip:${input.ipHash}`, "day", env.attemptsPerDay());
 
   const started = Date.now();
   const outcomes = await Promise.all([
@@ -221,7 +221,8 @@ export async function applyCorrection(session: Session, attemptId: string, body:
   const shown = transcripts.find((t) => t.source === displaySource(transcripts));
   const guard = checkCorrection(normalize(shown?.text ?? ""), refTokens);
 
-  const flags = new Set(attempt.flags.filter((f) => f !== "rewrite_confirmed"));
+  // Each correction is judged afresh: an honest edit after a 422 warning must not keep the rewrite flag.
+  const flags = new Set(attempt.flags.filter((f) => f !== "rewrite_confirmed" && f !== "rewrite_suspected"));
   if (guard.suspected) {
     flags.add("rewrite_suspected");
     if (!body.confirmRewrite) {
@@ -332,9 +333,9 @@ const runView = (g: Grade) => ({
 
 export type GradeOptions = { company?: string; position?: string; interviewDate?: string };
 
-/** Pure report assembly (gap-v1, tips-v1, email-v1). Used by grading and by the sample report. */
+/** Pure report assembly (gap-v1, tips-v1, email-v2). Used by grading and by the sample report. */
 export function assembleReport(input: {
-  attempt: Pick<Attempt, "id" | "questionId" | "audioSeconds" | "flags">;
+  attempt: Pick<Attempt, "id" | "questionId" | "audioSeconds" | "flags"> & { parentAttemptId?: string | null };
   transcripts: Transcript[];
   alignments: Alignment[];
   heardSource: MachineSource;
@@ -384,6 +385,7 @@ export function assembleReport(input: {
     flags: attempt.flags,
     mode: input.mode,
     ruleVersions: RULE_VERSIONS,
+    parentAttemptId: attempt.parentAttemptId ?? null,
   };
 }
 
@@ -397,7 +399,7 @@ export const pickHeard = (alignments: Alignment[]) =>
 /** Grades the corrected text and the worst engine transcript with one model, same rubric and seeds. */
 export async function gradeAttempt(session: Session, attemptId: string, opts: GradeOptions): Promise<Report> {
   const attempt = await loadAttempt(session, attemptId);
-  if (attempt.status === "graded") return storedReport(attempt.id);
+  if (attempt.status === "graded") return storedReport(attempt);
   if (attempt.status !== "corrected" && attempt.status !== "grading") throw invalidState(attempt.status, "corrected");
 
   const usage = await loadUsage();
@@ -483,7 +485,7 @@ export async function gradeAttempt(session: Session, attemptId: string, opts: Gr
 
 export async function attemptView(session: Session, attemptId: string) {
   const attempt = await loadAttempt(session, attemptId);
-  if (attempt.status === "graded") return storedReport(attempt.id);
+  if (attempt.status === "graded") return storedReport(attempt);
   const [transcripts, alignments] = await Promise.all([db.getTranscripts(attempt.id), db.getAlignments(attempt.id)]);
   return {
     attemptId: attempt.id,
@@ -494,8 +496,12 @@ export async function attemptView(session: Session, attemptId: string) {
     displaySource: displaySource(transcripts),
     transcripts: transcriptsView(transcripts),
     ...(alignments.length ? { alignments: alignmentsView(alignments), missedTerms: missedView(alignments) } : {}),
+    parentAttemptId: attempt.parentAttemptId,
   };
 }
+
+/** The session's recent attempts, newest first, for the history list. */
+export const listSessionAttempts = (session: Session) => db.listAttempts(session.id, 20);
 
 const refTokensOf = (r: Report) => (Object.values(r.alignments)[0]?.ops ?? []).flatMap((o) => (o.ref === undefined ? [] : [o.ref]));
 const serverMissedTerms = (r: Report) => new Set(r.missedTerms.filter((m) => m.source !== "web_speech").map((m) => m.term));
@@ -509,7 +515,7 @@ export async function compareAttempt(session: Session, attemptId: string) {
   if (attempt.status !== "graded" || parent.status !== "graded") {
     throw new ApiError(409, "not_graded", "Both attempts must be graded before they can be compared.");
   }
-  const [now, before] = await Promise.all([storedReport(attempt.id), storedReport(parent.id)]);
+  const [now, before] = await Promise.all([storedReport(attempt), storedReport(parent)]);
   const deltaWer: Partial<Record<MachineSource, number>> = {};
   for (const source of Object.keys(now.wer) as MachineSource[]) {
     const prev = before.wer[source];

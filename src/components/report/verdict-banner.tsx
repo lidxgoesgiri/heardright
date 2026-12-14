@@ -1,34 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { MisheardMark } from "@/components/misheard-mark";
+import { formatTemplate } from "@/i18n";
 import type { Report } from "@/lib/schemas";
 
-function AnimatedNumber({ value, decimals = 0 }: { value: number; decimals?: number }) {
-  const reducedMotion = useReducedMotion();
-  const [display, setDisplay] = useState(value);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    const start = performance.now();
-    const duration = 400;
-    let raf = 0;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(value * eased);
-      if (progress < 1) raf = requestAnimationFrame(tick);
-      else setDisplay(value);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, reducedMotion]);
-
-  const shown = reducedMotion ? value : display;
-  return <span className="font-mono tabular-nums">{shown.toFixed(decimals)}</span>;
+// The final value from the first frame, faded in: a count-up from 0 flashed scores that were never given (e.g. 2/10 over "Range 10–10").
+function ScoreNumber({ value, decimals = 0 }: { value: number; decimals?: number }) {
+  return (
+    <motion.span
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.24, ease: "easeOut" }}
+      className="font-mono tabular-nums"
+    >
+      {value.toFixed(decimals)}
+    </motion.span>
+  );
 }
 
 export function VerdictBanner({ report }: { report: Report }) {
@@ -85,7 +75,7 @@ export function VerdictBanner({ report }: { report: Report }) {
           <div>
             <dt className="text-xs text-ink-muted">{t.report.medianSaid}</dt>
             <dd className="mt-1 text-2xl font-medium text-ink">
-              <AnimatedNumber value={report.median.true} decimals={decimals} />
+              <ScoreNumber value={report.median.true} decimals={decimals} />
               <span className="ml-0.5 text-sm text-ink-muted">/10</span>
             </dd>
             <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-muted">
@@ -96,7 +86,7 @@ export function VerdictBanner({ report }: { report: Report }) {
           <div>
             <dt className="text-xs text-ink-muted">{t.report.medianHeard}</dt>
             <dd className="mt-1 text-2xl font-medium text-ink">
-              <AnimatedNumber value={report.median.heard} decimals={decimals} />
+              <ScoreNumber value={report.median.heard} decimals={decimals} />
               <span className="ml-0.5 text-sm text-ink-muted">/10</span>
             </dd>
             <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-muted">
@@ -116,11 +106,11 @@ export function VerdictBanner({ report }: { report: Report }) {
               }`}
             >
               {report.gap > 0 ? "+" : ""}
-              <AnimatedNumber value={report.gap} decimals={decimals} />
+              <ScoreNumber value={report.gap} decimals={decimals} />
               <span className="ml-1 text-xs font-normal text-ink-muted">{t.report.pointsUnit}</span>
             </dd>
             <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-muted">
-              {report.runsPerVersion}×2 runs
+              {formatTemplate(t.report.runsCount, { n: report.runsPerVersion })}
             </p>
           </div>
         </dl>

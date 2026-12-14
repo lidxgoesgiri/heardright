@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Mic, Server, Trash2, Volume2 } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useApp } from "@/components/providers";
+import { formatTemplate } from "@/i18n";
 import { MisheardMark } from "@/components/misheard-mark";
 import { ScrubHeading } from "@/components/landing/scrub-heading";
 import { ScoreDotPlot } from "@/components/report/score-dot-plot";
@@ -323,6 +324,8 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
   const p8 = reducedMotion ? 1 : s8Progress;
 
   const s2VisibleWords = Math.max(2, Math.round(p2 * S2_ENGINE_A.length));
+  // Pinned for ~140vh: a 1-3 step counter tells the reader how much scrolling is left (S5 shows 1 / 2 the same way).
+  const s2Step = Math.min(3, 1 + Math.floor(clamp01((p2 - 0.12) / 0.88) * 3));
   const s2WerANum = clamp01(p2) * S2_WER_A;
   const s2WerBNum = clamp01(p2) * S2_WER_B;
 
@@ -353,9 +356,12 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
       >
         <div className="grid items-start gap-8 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
-            <Badge variant="muted" className="font-mono text-xs">
-              {t.landing.s2Label}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="muted" className="font-mono text-xs">
+                {t.landing.s2Label}
+              </Badge>
+              {!reducedMotion && <span className="font-mono text-xs tabular-nums text-ink-muted">{s2Step} / 3</span>}
+            </div>
             <ScrubHeading id="s2-heading" variant="s2" locale={locale} progress={h.s2} />
             <p className="text-base leading-relaxed text-ink-muted">{t.landing.s2Body}</p>
 
@@ -493,7 +499,7 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
                   style={{ transform: `scaleX(${Math.max(0.015, s3Pct1 / 100)})` }}
                 />
               </div>
-              <p className="text-xs text-heard-right">{t.landing.s3Card1Meter}</p>
+              <p className="text-xs text-heard-right">{formatTemplate(t.landing.s3Card1Meter, { pct: s3Pct1 })}</p>
             </div>
           </div>
 
@@ -522,7 +528,7 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
               <div className="pt-1">
                 <MisheardMark kind="box" tone="caution" show={s3WarnActive} strokeWidth={1.5} padding={[3, 6]}>
                   <span className="text-xs font-medium text-caution">
-                    {t.landing.s3Card2Meter} — {t.landing.s3Card2Warn}
+                    {formatTemplate(t.landing.s3Card2Meter, { pct: s3Pct2 })} — {t.landing.s3Card2Warn}
                   </span>
                 </MisheardMark>
               </div>
@@ -682,7 +688,10 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
               <div className="rounded-[12px] border border-border-subtle bg-surface p-5 sm:p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <span className="font-mono text-xs tabular-nums text-ink-muted">
-                    True [7, 7, 8] vs Heard [{s5HeardLive.map((v) => Math.round(v)).join(", ")}]
+                    {formatTemplate(t.landing.s5LiveSummary, {
+                      said: "7, 7, 8",
+                      heard: s5HeardLive.map((v) => Math.round(v)).join(", "),
+                    })}
                   </span>
                   <MisheardMark
                     kind="box"
@@ -715,7 +724,7 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
                 <div className="rounded-[12px] border border-border-subtle bg-surface p-5 sm:p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs text-ink-muted">
-                      True [7, 7, 8] vs Heard [5, 6, 5]
+                      {formatTemplate(t.landing.s5LiveSummary, { said: "7, 7, 8", heard: "5, 6, 5" })}
                     </span>
                     <MisheardMark kind="box" tone="pencil" show strokeWidth={1.75} padding={[3, 8]}>
                       <span className="font-mono text-xs font-medium text-pencil">
@@ -737,7 +746,7 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
                 <div className="rounded-[12px] border border-border-subtle bg-surface p-5 sm:p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs text-ink-muted">
-                      True [7, 7, 8] vs Heard [7, 6, 7]
+                      {formatTemplate(t.landing.s5LiveSummary, { said: "7, 7, 8", heard: "7, 6, 7" })}
                     </span>
                     <MisheardMark kind="box" tone="ink-muted" show strokeWidth={1.5} padding={[3, 8]}>
                       <span className="font-mono text-xs font-medium text-ink-muted">
@@ -856,7 +865,7 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
               transform: `translateY(${(1 - clamp01((p7 - 0.35) * 2.5)) * 12}px)`,
             }}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span
                 className="inline-flex"
                 style={{
@@ -869,12 +878,14 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
               <MisheardMark kind="crossed-off" tone="pencil" show={p7 > 0.62} strokeWidth={1.75}>
                 <span className="font-mono text-xs text-ink-muted">WAV</span>
               </MisheardMark>
-              <Check
-                className="h-4 w-4 text-heard-right"
-                strokeWidth={2}
-                aria-hidden="true"
+              {/* A labelled, separate success chip: a bare check right after the crossed-off WAV read like an error. */}
+              <span
+                className="ml-2 inline-flex items-center gap-1 rounded-full border border-heard-right/40 bg-heard-right-tint px-2 py-0.5 text-xs font-medium text-heard-right"
                 style={{ opacity: clamp01((p7 - 0.55) * 3) }}
-              />
+              >
+                <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                {t.landing.s7Discarded}
+              </span>
             </div>
             <h3 className="mt-3 text-base font-medium text-ink">{t.landing.s7Step3Title}</h3>
             <p className="mt-1 text-sm text-ink-muted">{t.landing.s7Step3Desc}</p>

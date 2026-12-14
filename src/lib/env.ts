@@ -7,6 +7,10 @@ const required = (...names: string[]) => () => {
   return value;
 };
 const optional = (name: string, fallback: string) => () => process.env[name] || fallback;
+const optionalCount = (name: string, fallback: number) => () => {
+  const n = Number(process.env[name]);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+};
 
 // Read lazily so a missing key fails the one request that needs it, not the build.
 export const env = {
@@ -22,6 +26,9 @@ export const env = {
   engineBModel: optional("ENGINE_B_MODEL", "@cf/openai/whisper"),
   graderModel: optional("GRADER_MODEL", "openai/gpt-oss-120b"),
   graderFallbackModel: optional("GRADER_FALLBACK_MODEL", "qwen/qwen3.8-27b"),
+  // Per-IP attempt limits; the defaults are the PRD values.
+  attemptsPerHour: optionalCount("HEARDRIGHT_ATTEMPTS_PER_HOUR", 5),
+  attemptsPerDay: optionalCount("HEARDRIGHT_ATTEMPTS_PER_DAY", 15),
 };
 
 export const isConfigured = (...names: string[]) => names.every((n) => Boolean(process.env[n]));

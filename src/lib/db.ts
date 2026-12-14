@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "./env";
 import type { GraderScores } from "./grader";
 import { ApiError, log } from "./http";
-import type { Report } from "./schemas";
+import type { AttemptSummary, Report } from "./schemas";
 import type { Verdict } from "./scoring";
 import type { Tip, TimedWord } from "./tips";
 import type { AlignOp } from "./text/align";
@@ -78,6 +78,8 @@ export type Db = {
   createAttempt(input: NewAttempt, transcripts: Transcript[]): Promise<Attempt>;
   findAttemptByIdempotencyKey(sessionId: string, key: string, sinceIso: string): Promise<Attempt | null>;
   getAttempt(sessionId: string, id: string): Promise<Attempt | null>;
+  /** Newest first, with verdict and gap once graded. */
+  listAttempts(sessionId: string, limit?: number): Promise<AttemptSummary[]>;
   updateAttempt(id: string, patch: { status?: AttemptStatus; flags?: string[] }): Promise<void>;
   claimGrading(id: string, staleBeforeIso: string): Promise<boolean>;
   getTranscripts(attemptId: string): Promise<Transcript[]>;
@@ -227,6 +229,30 @@ export const db: Db = {
     const res = await sb().from("attempts").select(ATTEMPT_COLS).eq("id", id).eq("session_id", sessionId).maybeSingle();
     const row = ok(res, "attempts.get") as AttemptDbRow | null;
     return row && toAttempt(row);
+  },
+
+  async listAttempts(sessionId, limit = 20) {
+    const res = await sb()
+      .from("attempts")
+      .select("id, question_id, parent_attempt_id, status, created_at, results(gap, verdict)")
+      .eq("session_id", sessionId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    type Row = Pick<AttemptDbRow, "id" | "question_id" | "parent_attempt_id" | "status" | "created_at"> & {
+      results: Pick<ResultDbRow, "gap" | "verdict"> | Pick<ResultDbRow, "gap" | "verdict">[] | null;
+    };
+    return (ok(res, "attempts.list") as unknown as Row[]).map((r) => {
+      // PostgREST embeds the one-to-one results row as an object; older versions return a one-item array.
+      const result = Array.isArray(r.results) ? r.results[0] : r.results;
+      return {
+        attemptId: r.id,
+        questionId: r.question_id,
+        parentAttemptId: r.parent_attempt_id,
+        status: r.status,
+        createdAt: r.created_at,
+        ...(result ? { verdict: result.verdict, gap: Number(result.gap) } : {}),
+      };
+    });
   },
 
   async updateAttempt(id, patch) {

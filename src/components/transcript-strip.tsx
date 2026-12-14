@@ -67,7 +67,7 @@ export function TranscriptStrip({
         <div className="mb-2 flex items-center justify-between gap-2 text-xs text-ink-muted">
           <span>{t.landing.saidLabel}</span>
           <span className="font-mono tabular-nums">
-            {stats.totalRef} words
+            {formatTemplate(t.report.wordsCount, { count: stats.totalRef })}
           </span>
         </div>
         <p className="text-serif-spoken flex flex-wrap gap-x-1.5 gap-y-1 text-ink">
@@ -152,7 +152,7 @@ export function TranscriptStrip({
                   data-diff-term={(o.ref ?? "").toLowerCase()}
                   className={cn(
                     "inline-flex items-baseline rounded-[4px] border border-dashed border-pencil px-1.5 py-0.5 text-xs text-pencil",
-                    activeJump && "ring-2 ring-pencil hr-term-pulse",
+                    activeJump && "bg-pencil-tint ring-2 ring-pencil hr-term-pulse",
                   )}
                   aria-label={`${t.report.diffLegendDel}: ${o.ref}`}
                 >
