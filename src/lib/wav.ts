@@ -1,5 +1,7 @@
+import { MIN_SPEECH_PEAK, MIN_SPEECH_RMS } from "./audio/wav-recorder";
 import { ApiError } from "./http";
 
+export { MIN_SPEECH_PEAK, MIN_SPEECH_RMS };
 export const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 export const MIN_AUDIO_SEC = 5;
 export const MAX_AUDIO_SEC = 120;
@@ -11,8 +13,11 @@ const ascii = (v: DataView, at: number) =>
 
 const unsupported = (message: string) => new ApiError(415, "unsupported_audio", message);
 
-/** Accepts only WAV PCM 16-bit mono 16 kHz, 5 to 120 seconds, at most 4 MB. Returns the duration in seconds. */
-export function validateWav(buf: ArrayBuffer): { durationSec: number } {
+/**
+ * Accepts only WAV PCM 16-bit mono 16 kHz, 5 to 120 seconds, at most 4 MB, with an audible signal.
+ * Returns the duration in seconds and the signal level (RMS and peak, 0..1).
+ */
+export function validateWav(buf: ArrayBuffer): { durationSec: number; rms: number; peak: number } {
   if (buf.byteLength > MAX_AUDIO_BYTES) {
     throw new ApiError(413, "audio_too_large", "Audio must be 4 MB or smaller.");
   }
@@ -22,6 +27,7 @@ export function validateWav(buf: ArrayBuffer): { durationSec: number } {
 
   let format: { tag: number; channels: number; rate: number; bits: number } | null = null;
   let dataBytes: number | null = null;
+  let dataOffset = 0;
   for (let off = 12; off + 8 <= buf.byteLength; ) {
     const id = ascii(v, off);
     const size = v.getUint32(off + 4, true);
@@ -32,6 +38,7 @@ export function validateWav(buf: ArrayBuffer): { durationSec: number } {
       if (tag === 0xfffe && size >= 40 && body + 26 <= buf.byteLength) tag = v.getUint16(body + 24, true);
       format = { tag, channels: v.getUint16(body + 2, true), rate: v.getUint32(body + 4, true), bits: v.getUint16(body + 14, true) };
     } else if (id === "data") {
+      dataOffset = body;
       dataBytes = Math.min(size, buf.byteLength - body);
       break;
     }
@@ -47,5 +54,19 @@ export function validateWav(buf: ArrayBuffer): { durationSec: number } {
   const durationSec = dataBytes / BYTES_PER_SEC;
   if (durationSec < MIN_AUDIO_SEC) throw new ApiError(400, "audio_too_short", "Recording must be at least 5 seconds long.");
   if (durationSec > MAX_AUDIO_SEC) throw new ApiError(413, "audio_too_long", "Recording must be 120 seconds or shorter.");
-  return { durationSec };
+
+  // A muted or dead mic gives near-zero samples; Whisper then invents text, so reject before any engine or quota is used.
+  const samples = Math.floor(dataBytes / 2);
+  let sumSq = 0;
+  let peak = 0;
+  for (let k = 0; k < samples; k++) {
+    const s = v.getInt16(dataOffset + k * 2, true) / 32768;
+    sumSq += s * s;
+    if (Math.abs(s) > peak) peak = Math.abs(s);
+  }
+  const rms = samples ? Math.sqrt(sumSq / samples) : 0;
+  if (rms < MIN_SPEECH_RMS && peak < MIN_SPEECH_PEAK) {
+    throw new ApiError(422, "no_speech_detected", "No speech was detected in the recording. Check that your microphone is not muted.");
+  }
+  return { durationSec, rms, peak };
 }

@@ -41,7 +41,7 @@ flowchart LR
 | `grader-v1` | Rubric 0-10: relevance 0-3, structure 0-3, specificity 0-2, transcript clarity 0-2. The answer sits inside `<answer>` markers and is treated as data; output must match a JSON schema. |
 | `gap-v1` | Meaningful only if the median gap is at least 1 point and the lowest "true" score is above the highest "heard" score. A higher "heard" score is reported as `reversed`. |
 | `tips-v1` | Ordered rules: full technical term then abbreviation, numbers with units, spell uncommon names, pause before key terms when errors cluster in speech faster than 3.2 words/s, human review when the gap is meaningful, content focus when the engines did fine. No tip ever mentions accent or pronunciation (a unit test enforces it). |
-| `email-v1` | Fixed template with company, position, date and the mishearing summary. It is not legal advice. |
+| `email-v2` | Fixed template with company, position, date and the mishearing summary. A word error rate that rounds to 0% is never quoted as a percentage. It is not legal advice. |
 
 ## API
 
@@ -54,7 +54,8 @@ All endpoints except `questions`, `demo` and `health` need `Authorization: Beare
 | POST | `/api/attempts` | multipart: `questionId`, `audio`, optional `parentAttemptId`, `userTerms` (JSON array), `webSpeechText`. Honors `Idempotency-Key` for 10 minutes. |
 | POST | `/api/attempts/{id}/correction` | `{correctedText, confirmRewrite?}` → alignments, missed terms, flags |
 | POST | `/api/attempts/{id}/grade` | optional `{company, position, interviewDate}` for the email. A repeat returns the stored report without calling the grader. |
-| GET | `/api/attempts/{id}` | full report once graded, transcripts before that |
+| GET | `/api/attempts` | the session's 20 most recent attempts, newest first: `{attempts: [{attemptId, questionId, parentAttemptId, status, verdict?, gap?, createdAt}]}` |
+| GET | `/api/attempts/{id}` | full report once graded, transcripts before that; both carry `parentAttemptId` for re-recordings |
 | GET | `/api/attempts/{id}/compare` | `{parentId, deltaWer, deltaGap, newlyCaughtTerms}` |
 | PATCH | `/api/sessions/{id}` | `{consentResearch}`: changes research consent for the whole session, including earlier attempts |
 | DELETE | `/api/sessions/{id}` | deletes the session and everything under it |
@@ -74,7 +75,7 @@ Every service runs on a free plan without a credit card. Daily use is counted pe
 | `saver` | any quota at 80% | engine B off when Cloudflare neurons run low, 2 runs per version, grader cache in use |
 | `closed` | both grader models (or both engines) at 95% | new attempts get `429 budget_exhausted`; the sample report still works |
 
-The grader switches to the fallback model for a whole attempt, never mid-attempt, when the primary has under 7,000 tokens of per-minute headroom. Provider calls retry once with random jitter on 429 or 5xx, and a 2-minute circuit breaker opens after 3 failures in a row. Rate limits: 5 attempts per hour and 15 per day per hashed IP, 20 requests per minute per session.
+The grader switches to the fallback model for a whole attempt, never mid-attempt, when the primary has under 7,000 tokens of per-minute headroom. Provider calls retry once with random jitter on 429 or 5xx, and a 2-minute circuit breaker opens after 3 failures in a row. Rate limits: 5 attempts per hour and 15 per day per hashed IP (override with `HEARDRIGHT_ATTEMPTS_PER_HOUR` and `HEARDRIGHT_ATTEMPTS_PER_DAY`), 20 requests per minute per session. A silent recording is rejected with `422 no_speech_detected` before any engine call, so it uses none of that limit.
 
 ## Privacy
 

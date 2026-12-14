@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildEmail } from "@/lib/email";
+import { buildEmail, EMAIL_VERSION } from "@/lib/email";
 import { buildGraderMessages, parseGraderOutput, totalOf } from "@/lib/grader";
 import { QUESTIONS } from "@/lib/questions";
 import { judgeGap } from "@/lib/scoring";
@@ -69,7 +69,20 @@ describe("tips-v1", () => {
   });
 });
 
-describe("email-v1", () => {
+describe("email-v2", () => {
+  it("is the email version recorded on reports", () => {
+    expect(EMAIL_VERSION).toBe("email-v2");
+  });
+  it("never claims 'missed about 0% of my words' when heardWer rounds to 0", () => {
+    const email = buildEmail({ heardWer: 0, missedTerms: [] });
+    expect(email.body).not.toMatch(/0%/);
+    expect(email.body).toMatch(/automated transcription/i);
+  });
+  it("names the missed key terms instead of a 0% figure", () => {
+    const email = buildEmail({ heardWer: 0.004, missedTerms: ["kubernetes"] });
+    expect(email.body).not.toMatch(/0%/);
+    expect(email.body).toContain('one of them missed key terms such as "kubernetes".');
+  });
   it("uses placeholders for missing fields", () => {
     const email = buildEmail({ heardWer: 0.09, missedTerms: [] });
     expect(email.subject).toContain("[Position]");

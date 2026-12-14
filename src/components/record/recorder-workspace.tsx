@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Mic, RotateCcw, Send, Square } from "lucide-react";
+import { ArrowLeft, Check, Mic, MicOff, RotateCcw, Send, Square, Upload } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useApp } from "@/components/providers";
+import { formatTemplate } from "@/i18n";
 import { ErrorState } from "@/components/error-state";
 import { TermChipsInput, type TermChip } from "@/components/record/term-chips-input";
 import { Alert } from "@/components/ui/alert";
@@ -18,12 +19,14 @@ import {
   type ServiceMode,
 } from "@/lib/api";
 import {
+  AudioFileError,
+  decodeAudioFileToWav,
   MAX_RECORD_SEC,
   MIN_RECORD_SEC,
   WavRecorder,
   type RecordingResult,
 } from "@/lib/audio/wav-recorder";
-import { questionById, QUESTIONS } from "@/lib/questions";
+import { QUESTION_NUMBERS, questionById, QUESTIONS } from "@/lib/questions";
 
 type SpeechRecognitionResultLike = {
   [index: number]: { transcript: string };
@@ -76,7 +79,7 @@ export function RecorderWorkspace({
   parentAttemptId?: string;
   mode: ServiceMode;
 }) {
-  const { t } = useApp();
+  const { t, locale } = useApp();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
 
@@ -99,7 +102,13 @@ export function RecorderWorkspace({
   const [webSpeechText, setWebSpeechText] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState<ApiClientError | { code: string; message?: string } | null>(null);
+  // True while a 429 countdown runs: the main send button stays locked with the error card's own retry button.
+  const [rateLimitedActive, setRateLimitedActive] = useState(false);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
+  const audioUrlRef = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const decodingRef = useRef(false);
   const recorderRef = useRef<WavRecorder | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -135,6 +144,8 @@ export function RecorderWorkspace({
       cancelAnimationFrame(rafRef.current);
       window.clearInterval(timerRef.current);
       recorderRef.current?.cleanup();
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
       try {
         recognitionRef.current?.stop();
       } catch {
@@ -142,6 +153,35 @@ export function RecorderWorkspace({
       }
     };
   }, []);
+
+  // Owns the playback URL of the current take: revoked whenever the take is replaced or dropped.
+  const replaceRecording = useCallback((next: RecordingResult | null) => {
+    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+    audioUrlRef.current = next ? URL.createObjectURL(next.blob) : null;
+    setAudioUrl(audioUrlRef.current);
+    setRecording(next);
+  }, []);
+
+  /** A finished take (recorded or uploaded) becomes reviewable; short or silent takes are flagged before any upload. */
+  const acceptTake = useCallback(
+    (result: RecordingResult) => {
+      replaceRecording(result);
+      setIdempotencyKey(generateIdempotencyKey());
+      setElapsedSec(result.durationSec);
+      setMicLevel(0);
+      setPhase("ready");
+      const tooShort = result.durationSec < MIN_RECORD_SEC;
+      setStatusMessage(
+        tooShort
+          ? t.record.minWarning
+          : result.isSilent
+            ? t.errors.no_speech_detected
+            : `${t.record.recordingReady} (${formatTime(result.durationSec)})`,
+      );
+      setError(tooShort ? { code: "audio_too_short" } : result.isSilent ? { code: "no_speech_detected" } : null);
+    },
+    [replaceRecording, t.errors.no_speech_detected, t.record.minWarning, t.record.recordingReady],
+  );
 
   const stopRecording = useCallback(async () => {
     if (stoppingRef.current || !recorderRef.current) return;
@@ -156,26 +196,27 @@ export function RecorderWorkspace({
     recognitionRef.current = null;
 
     try {
-      const result = await recorderRef.current.stop();
-      setRecording(result);
-      setIdempotencyKey(generateIdempotencyKey());
-      setElapsedSec(result.durationSec);
-      setMicLevel(0);
-      setPhase("ready");
-      setStatusMessage(
-        result.durationSec < MIN_RECORD_SEC
-          ? t.record.minWarning
-          : `${t.record.recordingReady} (${formatTime(result.durationSec)})`,
-      );
-      if (result.durationSec < MIN_RECORD_SEC) {
-        setError({ code: "audio_too_short" });
-      } else {
-        setError(null);
-      }
+      acceptTake(await recorderRef.current.stop());
     } finally {
       stoppingRef.current = false;
     }
-  }, [t.record.minWarning, t.record.recordingReady]);
+  }, [acceptTake]);
+
+  async function handleFile(file: File | undefined) {
+    if (!file || decodingRef.current || phase === "recording" || phase === "submitting") return;
+    decodingRef.current = true;
+    setError(null);
+    try {
+      acceptTake(await decodeAudioFileToWav(file));
+    } catch (e) {
+      replaceRecording(null);
+      setElapsedSec(0);
+      setPhase("idle");
+      setError({ code: e instanceof AudioFileError ? e.code : "file_decode_failed" });
+    } finally {
+      decodingRef.current = false;
+    }
+  }
 
   async function startRecording() {
     // A second click while the mic permission prompt is open would open a second stream and timer.
@@ -191,7 +232,7 @@ export function RecorderWorkspace({
     }
     recognitionRef.current = null;
     setError(null);
-    setRecording(null);
+    replaceRecording(null);
     setWebSpeechText("");
 
     try {
@@ -291,6 +332,13 @@ export function RecorderWorkspace({
       const domErr = e as { name?: string };
       if (domErr?.name === "NotAllowedError" || domErr?.name === "PermissionDeniedError") {
         setError({ code: "mic_denied" });
+      } else if (
+        domErr?.name === "NotFoundError" ||
+        domErr?.name === "DevicesNotFoundError" ||
+        domErr?.name === "OverconstrainedError"
+      ) {
+        // No input device, or the picked one was unplugged.
+        setError({ code: "mic_not_found" });
       } else {
         setError({ code: "generic", message: e instanceof Error ? e.message : undefined });
       }
@@ -301,7 +349,16 @@ export function RecorderWorkspace({
   }
 
   async function handleSubmit() {
-    if (submittingRef.current || !recording || recording.durationSec < MIN_RECORD_SEC || !idempotencyKey) return;
+    if (
+      submittingRef.current ||
+      !recording ||
+      recording.durationSec < MIN_RECORD_SEC ||
+      recording.isSilent ||
+      rateLimitedActive ||
+      !idempotencyKey
+    ) {
+      return;
+    }
     submittingRef.current = true;
     setError(null);
     setPhase("submitting");
@@ -335,7 +392,7 @@ export function RecorderWorkspace({
       setError(e instanceof ApiClientError ? e : new ApiClientError(500, "generic", t.errors.generic));
       if (e instanceof ApiClientError && RE_RECORD_CODES.has(e.code)) {
         // Drop the rejected take so the only way forward is a new recording.
-        setRecording(null);
+        replaceRecording(null);
         setIdempotencyKey(null);
         setElapsedSec(0);
         setPhase("idle");
@@ -345,7 +402,15 @@ export function RecorderWorkspace({
     }
   }
 
-  const canResend = phase === "ready" && recording !== null && recording.durationSec >= MIN_RECORD_SEC;
+  const canResend =
+    phase === "ready" && recording !== null && recording.durationSec >= MIN_RECORD_SEC && !recording.isSilent;
+  const takeStatus = !recording
+    ? ""
+    : recording.durationSec < MIN_RECORD_SEC
+      ? t.errors.audio_too_short
+      : recording.isSilent
+        ? t.errors.no_speech_detected
+        : t.record.recordingReady;
 
   const nearLimit = phase === "recording" && elapsedSec >= 110;
   const ringScale = phase === "recording" && !reducedMotion ? 1 + micLevel * 0.28 : 1;
@@ -360,7 +425,8 @@ export function RecorderWorkspace({
           </Link>
         </Button>
         <Badge variant="muted" className="font-mono text-xs">
-          {question.id} · {question.category}
+          {formatTemplate(t.start.questionNumber, { n: QUESTION_NUMBERS[question.id] })} ·{" "}
+          {(t.start.categoryLabels as Record<string, string | undefined>)[question.category] ?? question.category}
         </Badge>
       </div>
 
@@ -374,6 +440,7 @@ export function RecorderWorkspace({
       <section className="rounded-[12px] border border-border-subtle bg-surface p-6">
         <h1 className="text-title text-ink sm:text-[1.75rem]">{question.text}</h1>
         <p className="mt-2 text-sm text-ink-muted">{t.record.durationHint}</p>
+        {locale === "id" && <p className="mt-1 text-sm text-ink-muted">{t.start.englishInterviewNotice}</p>}
       </section>
 
       {/* Main recording surface OR Dual Engine Listening surface */}
@@ -418,32 +485,49 @@ export function RecorderWorkspace({
                   opacity: phase === "recording" ? 0.35 + micLevel * 0.65 : 0,
                 }}
               />
-              <motion.button
-                type="button"
-                disabled={mode === "closed"}
-                whileHover={reducedMotion ? undefined : { scale: 1.02 }}
-                whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-                transition={{ duration: 0.09 }}
-                onClick={() => {
-                  if (phase === "recording") void stopRecording();
-                  else void startRecording();
-                }}
-                aria-label={phase === "recording" ? t.record.stopRecording : t.record.startRecording}
-                aria-pressed={phase === "recording"}
-                className={`relative z-10 flex h-24 w-24 items-center justify-center rounded-full border-2 transition-[background-color,border-color,color] duration-[160ms] cursor-pointer disabled:opacity-45 ${
-                  phase === "recording"
-                    ? "border-pencil bg-pencil text-canvas"
-                    : "border-ink bg-ink text-canvas"
-                }`}
-              >
-                <motion.span layout transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.9 }}>
-                  {phase === "recording" ? (
-                    <Square className="h-8 w-8 fill-current" strokeWidth={1.75} aria-hidden="true" />
+              {phase === "ready" ? (
+                // Review state: a status mark, not a third button next to "Record again" and "Transcribe".
+                <div
+                  role="img"
+                  aria-label={takeStatus}
+                  className={`relative z-10 flex h-24 w-24 items-center justify-center rounded-full border-2 ${
+                    canResend ? "border-heard-right text-heard-right" : "border-border-subtle text-ink-muted"
+                  }`}
+                >
+                  {canResend ? (
+                    <Check className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
                   ) : (
-                    <Mic className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
+                    <MicOff className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
                   )}
-                </motion.span>
-              </motion.button>
+                </div>
+              ) : (
+                <motion.button
+                  type="button"
+                  disabled={mode === "closed"}
+                  whileHover={reducedMotion ? undefined : { scale: 1.02 }}
+                  whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+                  transition={{ duration: 0.09 }}
+                  onClick={() => {
+                    if (phase === "recording") void stopRecording();
+                    else void startRecording();
+                  }}
+                  aria-label={phase === "recording" ? t.record.stopRecording : t.record.startRecording}
+                  aria-pressed={phase === "recording"}
+                  className={`relative z-10 flex h-24 w-24 items-center justify-center rounded-full border-2 transition-[background-color,border-color,color] duration-[160ms] cursor-pointer disabled:opacity-45 ${
+                    phase === "recording"
+                      ? "border-pencil bg-pencil text-canvas"
+                      : "border-ink bg-ink text-canvas"
+                  }`}
+                >
+                  <motion.span layout transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.9 }}>
+                    {phase === "recording" ? (
+                      <Square className="h-8 w-8 fill-current" strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Mic className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </motion.span>
+                </motion.button>
+              )}
             </div>
 
             {/* Timer */}
@@ -459,7 +543,7 @@ export function RecorderWorkspace({
               {nearLimit && (
                 <p className="text-sm font-medium text-caution">{t.record.tenSecondsLeft}</p>
               )}
-              {phase === "ready" && recording && recording.durationSec >= MIN_RECORD_SEC && (
+              {canResend && recording && (
                 <p className="inline-flex items-center gap-1.5 text-sm font-medium text-heard-right">
                   <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>
@@ -469,16 +553,44 @@ export function RecorderWorkspace({
               )}
             </div>
 
-            {/* Waveform canvas */}
-            <div className="mt-5 w-full max-w-md rounded-[8px] border border-border-subtle bg-canvas px-3 py-2">
-              <canvas
-                ref={canvasRef}
-                width={384}
-                height={48}
-                aria-hidden="true"
-                className="h-12 w-full"
-              />
-            </div>
+            {/* Playback of the take once it is ready, the live waveform otherwise */}
+            {phase === "ready" && audioUrl ? (
+              <audio controls src={audioUrl} aria-label={t.record.playbackLabel} className="mt-5 w-full max-w-md" />
+            ) : (
+              <div className="mt-5 w-full max-w-md rounded-[8px] border border-border-subtle bg-canvas px-3 py-2">
+                <canvas
+                  ref={canvasRef}
+                  width={384}
+                  height={48}
+                  aria-hidden="true"
+                  className="h-12 w-full"
+                />
+              </div>
+            )}
+
+            {/* Upload instead of recording */}
+            {phase === "idle" && mode !== "closed" && (
+              <div className="mt-5 flex flex-col items-center gap-1">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".wav,.mp3,.m4a,.webm,.ogg,audio/*"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    void handleFile(file);
+                  }}
+                />
+                <Button type="button" variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()}>
+                  <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t.record.uploadAudioBtn}</span>
+                </Button>
+                <p className="text-xs text-ink-muted">{t.record.uploadHint}</p>
+              </div>
+            )}
 
             {/* Action buttons when ready */}
             {phase === "ready" && (
@@ -487,7 +599,7 @@ export function RecorderWorkspace({
                   type="button"
                   variant="secondary"
                   onClick={() => {
-                    setRecording(null);
+                    replaceRecording(null);
                     setError(null);
                     setElapsedSec(0);
                     setPhase("idle");
@@ -498,7 +610,7 @@ export function RecorderWorkspace({
                 </Button>
                 <Button
                   type="button"
-                  disabled={!recording || recording.durationSec < MIN_RECORD_SEC}
+                  disabled={!canResend || rateLimitedActive}
                   onClick={() => void handleSubmit()}
                 >
                   <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -524,12 +636,12 @@ export function RecorderWorkspace({
                   value={selectedDeviceId}
                   disabled={phase === "recording"}
                   onChange={(e) => setSelectedDeviceId(e.target.value)}
-                  className="h-11 rounded-[6px] border border-border-input bg-canvas px-2.5 py-2 text-xs leading-normal text-ink"
+                  className="h-11 min-w-[210px] max-w-full rounded-[6px] border border-border-input bg-canvas px-2.5 py-2 text-xs leading-normal text-ink"
                 >
                   <option value="">{t.record.micDefault}</option>
                   {devices.map((d, idx) => (
                     <option key={d.deviceId || idx} value={d.deviceId}>
-                      {d.label || `Microphone ${idx + 1}`}
+                      {d.label || formatTemplate(t.record.micFallback, { n: idx + 1 })}
                     </option>
                   ))}
                 </select>
@@ -544,35 +656,42 @@ export function RecorderWorkspace({
           error={error}
           onRetry={canResend ? () => void handleSubmit() : () => void startRecording()}
           retryLabel={canResend ? t.record.retrySubmit : t.record.reRecord}
+          onCooldownChange={setRateLimitedActive}
         />
       )}
 
-      {/* Key terms chips */}
-      <TermChipsInput value={terms} onChange={setTerms} disabled={phase === "submitting"} />
+      {/* Options below the recorder: dimmed and inert while the engines run */}
+      <div
+        aria-disabled={phase === "submitting" || undefined}
+        className={`space-y-6 transition-opacity duration-[160ms] ${phase === "submitting" ? "pointer-events-none opacity-55" : ""}`}
+      >
+        {/* Key terms chips */}
+        <TermChipsInput value={terms} onChange={setTerms} disabled={phase === "submitting"} />
 
-      {/* Optional Chrome Web Speech toggle (OFF by default) */}
-      <section aria-labelledby="webspeech-heading" className="rounded-[12px] border border-border-subtle bg-surface p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h2 id="webspeech-heading" className="text-sm font-medium text-ink">
-              {t.record.webSpeechTitle}
-            </h2>
-            <p className="text-sm text-ink-muted">
-              {webSpeechSupported ? t.record.webSpeechDesc : t.record.webSpeechUnsupported}
-            </p>
+        {/* Optional Chrome Web Speech toggle (OFF by default) */}
+        <section aria-labelledby="webspeech-heading" className="rounded-[12px] border border-border-subtle bg-surface p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <h2 id="webspeech-heading" className="text-sm font-medium text-ink">
+                {t.record.webSpeechTitle}
+              </h2>
+              <p className="text-sm text-ink-muted">
+                {webSpeechSupported ? t.record.webSpeechDesc : t.record.webSpeechUnsupported}
+              </p>
+            </div>
+            <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={webSpeechEnabled}
+                disabled={!webSpeechSupported || phase === "recording" || phase === "submitting"}
+                onChange={(e) => setWebSpeechEnabled(e.target.checked)}
+                className="h-5 w-5 rounded-[4px] border border-border-input accent-ink"
+                aria-label={t.record.webSpeechTitle}
+              />
+            </label>
           </div>
-          <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              checked={webSpeechEnabled}
-              disabled={!webSpeechSupported || phase === "recording" || phase === "submitting"}
-              onChange={(e) => setWebSpeechEnabled(e.target.checked)}
-              className="h-5 w-5 rounded-[4px] border border-border-input accent-ink"
-              aria-label={t.record.webSpeechTitle}
-            />
-          </label>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

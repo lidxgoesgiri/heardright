@@ -95,14 +95,9 @@ export function ReportView({
         <div className="max-w-3xl space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {showSampleBadge && <SampleBadge />}
-            {report.sample && (
-              <Badge variant="muted" className="font-mono text-xs">
-                {report.sample.label}
-              </Badge>
-            )}
             {report.mode !== "normal" && (
               <Badge variant="caution" className="font-mono text-xs">
-                mode: {report.mode}
+                {report.mode === "saver" ? t.report.modeSaver : t.report.modeClosed}
               </Badge>
             )}
           </div>
@@ -110,7 +105,9 @@ export function ReportView({
             {question ? question.text : t.nav.sampleReport}
           </h1>
           {report.sample?.note && (
-            <p className="text-sm text-ink-muted">{report.sample.note}</p>
+            <p className="text-sm text-ink-muted">
+              {report.attemptId === "sample" ? t.report.sampleNotice : report.sample.note}
+            </p>
           )}
         </div>
 
@@ -136,8 +133,8 @@ export function ReportView({
       {/* Verdict banner */}
       <VerdictBanner report={report} />
 
-      {/* Score dot plot + WER bars */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      {/* Score dot plot + WER bars (top-aligned: opening the score table must not stretch the WER card) */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
         <section
           aria-labelledby="dotplot-heading"
           className="rounded-[12px] border border-border-subtle bg-surface p-6 lg:col-span-7"
@@ -292,9 +289,13 @@ export function ReportView({
       </section>
 
       {/* Tips + Email */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <TipsList tips={report.tips} />
-        <EmailTemplateCard subject={report.emailTemplate.subject} body={report.emailTemplate.body} />
+        <EmailTemplateCard
+          subject={report.emailTemplate.subject}
+          body={report.emailTemplate.body}
+          verdict={report.verdict}
+        />
       </div>
 
       {/* Audit metadata & rule versions */}
@@ -309,7 +310,7 @@ export function ReportView({
           </div>
           <div>
             <dt className="text-ink-muted">{t.report.metaRuns}</dt>
-            <dd className="mt-0.5 font-mono tabular-nums text-ink">{report.runsPerVersion} per version</dd>
+            <dd className="mt-0.5 font-mono tabular-nums text-ink">{report.runsPerVersion}</dd>
           </div>
           <div>
             <dt className="text-ink-muted">{t.report.metaAudio}</dt>
@@ -332,8 +333,8 @@ export function ReportView({
             <>
               <span className="ml-2 text-ink-muted">{t.report.metaFlags}:</span>
               {report.flags.map((f) => (
-                <Badge key={f} variant="default" className="font-mono text-[11px]">
-                  {f}
+                <Badge key={f} variant="default" title={f} className="text-[11px]">
+                  {(t.report.flagLabels as Record<string, string | undefined>)[f] ?? f}
                 </Badge>
               ))}
             </>

@@ -53,3 +53,22 @@ export const QUESTIONS: Question[] = [
 ];
 
 export const questionById = (id: string) => QUESTIONS.find((q) => q.id === id);
+
+/** 1-based position in the bank, shown instead of the internal id ("Question 4", not "q4"). A lookup, not a call, so render code stays a plain read. */
+export const QUESTION_NUMBERS: Readonly<Record<string, number>> = Object.fromEntries(QUESTIONS.map((q, k) => [q.id, k + 1]));
+
+export type CategoryGroup = "behavior" | "growth" | "motivation";
+
+// Eight one-question categories fold into three filters, so the /start filter row stays short.
+const CATEGORY_GROUPS: Record<string, CategoryGroup> = {
+  behavioral: "behavior",
+  teamwork: "behavior",
+  "time management": "behavior",
+  growth: "growth",
+  strengths: "growth",
+  leadership: "growth",
+  introduction: "motivation",
+  motivation: "motivation",
+};
+
+export const categoryGroupOf = (category: string): CategoryGroup | undefined => CATEGORY_GROUPS[category];

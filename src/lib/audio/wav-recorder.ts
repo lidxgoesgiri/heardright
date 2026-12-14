@@ -2,6 +2,22 @@ export const TARGET_SAMPLE_RATE = 16000;
 export const MIN_RECORD_SEC = 5;
 export const MAX_RECORD_SEC = 120;
 export const MAX_WAV_BYTES = 4 * 1024 * 1024;
+/** Raw size cap for a picked audio file, before it is decoded and re-encoded to WAV. */
+export const MAX_UPLOAD_FILE_BYTES = 10 * 1024 * 1024;
+/** Below both levels a take is silence (muted or dead mic). The server check in lib/wav.ts uses the same numbers. */
+export const MIN_SPEECH_RMS = 0.002;
+export const MIN_SPEECH_PEAK = 0.015;
+
+export function computeFloat32SignalLevel(samples: Float32Array): { rms: number; peak: number; isSilent: boolean } {
+  let sumSq = 0;
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    sumSq += samples[i] * samples[i];
+    if (Math.abs(samples[i]) > peak) peak = Math.abs(samples[i]);
+  }
+  const rms = samples.length ? Math.sqrt(sumSq / samples.length) : 0;
+  return { rms, peak, isSilent: rms < MIN_SPEECH_RMS && peak < MIN_SPEECH_PEAK };
+}
 
 /** Linear downsampler (with simple box-filter averaging) from sourceRate to 16 kHz. */
 export function downsampleTo16k(samples: Float32Array, sourceRate: number): Float32Array {
@@ -80,7 +96,54 @@ export type RecordingResult = {
   blob: Blob;
   buffer: ArrayBuffer;
   durationSec: number;
+  rms: number;
+  peak: number;
+  isSilent: boolean;
 };
+
+function toRecording(samples: Float32Array, sampleRate: number): RecordingResult {
+  const buffer = encodeWavPcm16Mono(samples, sampleRate);
+  const durationSec = Math.round(((buffer.byteLength - 44) / (TARGET_SAMPLE_RATE * 2)) * 100) / 100;
+  return { blob: new Blob([buffer], { type: "audio/wav" }), buffer, durationSec, ...computeFloat32SignalLevel(samples) };
+}
+
+const audioContextCtor = (): typeof AudioContext | undefined =>
+  typeof window === "undefined"
+    ? undefined
+    : window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+
+export type AudioFileErrorCode = "audio_too_large" | "audio_too_short" | "audio_too_long" | "file_decode_failed";
+
+export class AudioFileError extends Error {
+  constructor(public readonly code: AudioFileErrorCode) {
+    super(code);
+    this.name = "AudioFileError";
+  }
+}
+
+/** Decodes a picked audio file (any format the browser plays) into the same 16 kHz mono WAV a live take produces. */
+export async function decodeAudioFileToWav(file: File): Promise<RecordingResult> {
+  if (file.size > MAX_UPLOAD_FILE_BYTES) throw new AudioFileError("audio_too_large");
+  const AudioCtx = audioContextCtor();
+  if (!AudioCtx) throw new AudioFileError("file_decode_failed");
+  const ctx = new AudioCtx();
+  let decoded: AudioBuffer;
+  try {
+    decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+  } catch {
+    throw new AudioFileError("file_decode_failed");
+  } finally {
+    void ctx.close().catch(() => {});
+  }
+  if (decoded.duration < MIN_RECORD_SEC) throw new AudioFileError("audio_too_short");
+  if (decoded.duration > MAX_RECORD_SEC) throw new AudioFileError("audio_too_long");
+  const mono = new Float32Array(decoded.length);
+  for (let c = 0; c < decoded.numberOfChannels; c++) {
+    const channel = decoded.getChannelData(c);
+    for (let i = 0; i < mono.length; i++) mono[i] += channel[i] / decoded.numberOfChannels;
+  }
+  return toRecording(mono, decoded.sampleRate);
+}
 
 /**
  * Browser audio recorder capturing raw mono PCM via AudioContext + AudioWorklet
@@ -127,7 +190,7 @@ export class WavRecorder {
   }
 
   private async connect(stream: MediaStream): Promise<AnalyserNode> {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx = audioContextCtor() as typeof AudioContext;
     let ctx: AudioContext;
     try {
       ctx = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE });
@@ -221,12 +284,7 @@ export class WavRecorder {
     }
     const sampleRate = this.actualSampleRate;
     this.cleanup();
-
-    const buffer = encodeWavPcm16Mono(merged, sampleRate);
-    const dataBytes = buffer.byteLength - 44;
-    const durationSec = Math.round((dataBytes / (TARGET_SAMPLE_RATE * 2)) * 100) / 100;
-    const blob = new Blob([buffer], { type: "audio/wav" });
-    return { blob, buffer, durationSec };
+    return toRecording(merged, sampleRate);
   }
 
   cleanup() {

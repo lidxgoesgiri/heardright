@@ -211,7 +211,7 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
                 padding={[0, 4]}
                 className="inline-block leading-[1.05]"
               >
-                <span className="inline-block rounded-[6px] bg-pencil-tint/70 px-1.5 py-0.5 font-mono text-[0.68em] font-medium leading-none tracking-tight text-ink">
+                <span className="inline-block rounded-[6px] bg-pencil-tint/70 dark:bg-pencil/25 px-1.5 py-0.5 font-mono text-[0.68em] font-medium leading-none tracking-tight text-ink">
                   {t.landing.heroLine2Quote}
                 </span>
               </MisheardMark>
@@ -272,16 +272,18 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
                 {t.landing.sampleScoreChip}
               </Badge>
             </div>
-            {!reducedMotion && canReplay && (
+            {/* Stays in place while the sequence plays, so the row does not jump and the control is never lost. */}
+            {!reducedMotion && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={!canReplay}
                 onClick={() => setPlayId((n) => n + 1)}
                 className="min-h-9 px-2.5 text-xs text-ink-muted hover:text-ink"
               >
                 <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{t.landing.replay}</span>
+                <span>{canReplay ? t.landing.replay : t.landing.replaying}</span>
               </Button>
             )}
           </div>
@@ -329,7 +331,7 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
                   style={{ opacity: revealed ? 1 : 0.14 }}
                 >
                   {isMisheard ? (
-                    <span className="inline-block rounded-[4px] bg-pencil-tint px-1.5 py-0.5 leading-snug">
+                    <span className="inline-block rounded-[4px] bg-pencil-tint dark:bg-pencil/25 px-1.5 py-0.5 leading-snug">
                       <MisheardMark kind="strike" tone="pencil" show={showMarks && revealed} strokeWidth={1.75}>
                         <del className="no-underline">{word}</del>
                       </MisheardMark>

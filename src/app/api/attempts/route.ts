@@ -1,4 +1,4 @@
-import { createAttempt } from "@/lib/attempts";
+import { createAttempt, listSessionAttempts } from "@/lib/attempts";
 import { clientIpHash, requireSession } from "@/lib/auth";
 import { ApiError, handler, parseOr400 } from "@/lib/http";
 import { attemptFields, userTermsSchema } from "@/lib/schemas";
@@ -60,4 +60,10 @@ export const POST = handler("attempts.create", async (req) => {
     audio: await audio.arrayBuffer(),
   });
   return Response.json(created, { status: 201 });
+});
+
+/** The caller's own recent attempts, newest first (history list). Never cached: it changes with every new attempt. */
+export const GET = handler("attempts.list", async (req) => {
+  const session = await requireSession(req);
+  return Response.json({ attempts: await listSessionAttempts(session) }, { headers: { "Cache-Control": "no-store" } });
 });

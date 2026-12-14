@@ -1,10 +1,20 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "@/i18n/en";
 import { id } from "@/i18n/id";
-import { downsampleTo16k, encodeWavPcm16Mono } from "@/lib/audio/wav-recorder";
+import {
+  computeFloat32SignalLevel,
+  decodeAudioFileToWav,
+  downsampleTo16k,
+  encodeWavPcm16Mono,
+  MAX_UPLOAD_FILE_BYTES,
+} from "@/lib/audio/wav-recorder";
+import { parseTermDraft } from "@/components/record/term-chips-input";
+import { werBarWidth } from "@/components/report/wer-bars";
+import { changeConsent, readConsentChoice } from "@/lib/api";
 import { buildSampleReport } from "@/lib/demo";
+import { categoryGroupOf, QUESTION_NUMBERS, QUESTIONS } from "@/lib/questions";
 import { reportSchema } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import { validateWav } from "@/lib/wav";
@@ -18,6 +28,13 @@ function flattenStrings(value: unknown, prefix = ""): Array<{ key: string; text:
     return Object.entries(value).flatMap(([k, v]) => flattenStrings(v, prefix ? `${prefix}.${k}` : k));
   }
   return [];
+}
+
+/** A sine tone; all-zero buffers are rejected as silence by validateWav. */
+function tone(length: number, rate: number, freq = 440, amp = 0.4): Float32Array {
+  const out = new Float32Array(length);
+  for (let i = 0; i < length; i++) out[i] = Math.sin((2 * Math.PI * freq * i) / rate) * amp;
+  return out;
 }
 
 function walkFiles(dir: string, ext: string): string[] {
@@ -62,13 +79,13 @@ describe("UI-03: browser WAV encoder matches backend validateWav contract", () =
     const wav48 = encodeWavPcm16Mono(samples48k, 48000);
     expect(validateWav(wav48).durationSec).toBeCloseTo(7, 1);
 
-    const samples44k = new Float32Array(44100 * 5.5);
+    const samples44k = tone(44100 * 5.5, 44100);
     const wav44 = encodeWavPcm16Mono(samples44k, 44100);
     expect(validateWav(wav44).durationSec).toBeCloseTo(5.5, 1);
   });
 
   it("caps recordings longer than 120s so uploads never exceed 4 MB or 120s", () => {
-    const samples = new Float32Array(16000 * 125);
+    const samples = tone(16000 * 125, 16000);
     const wav = encodeWavPcm16Mono(samples, 16000);
     expect(wav.byteLength).toBeLessThanOrEqual(4 * 1024 * 1024);
     expect(validateWav(wav).durationSec).toBeLessThanOrEqual(120);
@@ -76,6 +93,125 @@ describe("UI-03: browser WAV encoder matches backend validateWav contract", () =
 
   it("returns empty output safely for empty input", () => {
     expect(downsampleTo16k(new Float32Array(0), 48000).length).toBe(0);
+  });
+});
+
+describe("Silent recordings and uploads are caught on the client", () => {
+  it("flags an all-zero buffer as silent and a quiet tone as speech", () => {
+    expect(computeFloat32SignalLevel(new Float32Array(16000)).isSilent).toBe(true);
+    const level = computeFloat32SignalLevel(tone(16000, 16000, 440, 0.1));
+    expect(level.isSilent).toBe(false);
+    expect(level.peak).toBeCloseTo(0.1, 2);
+  });
+
+  it("refuses an audio file over 10 MB before decoding it", async () => {
+    const big = new File([new Uint8Array(MAX_UPLOAD_FILE_BYTES + 1)], "big.wav", { type: "audio/wav" });
+    await expect(decodeAudioFileToWav(big)).rejects.toMatchObject({ code: "audio_too_large" });
+  });
+});
+
+describe("Key-term chips accept a pasted list", () => {
+  it("splits comma-separated terms, skips duplicates, and caps at 10", () => {
+    const first = parseTermDraft("Kubernetes, Grafana, PostgreSQL", [], "term");
+    expect(first.next.map((c) => c.term)).toEqual(["Kubernetes", "Grafana", "PostgreSQL"]);
+    expect(first.duplicates).toEqual([]);
+
+    const second = parseTermDraft("kubernetes, Redis; redis", first.next, "term");
+    expect(second.next.map((c) => c.term)).toEqual(["Kubernetes", "Grafana", "PostgreSQL", "Redis"]);
+    expect(second.duplicates).toEqual(["kubernetes", "redis"]);
+
+    const capped = parseTermDraft("a1, a2, a3, a4, a5, a6, a7, a8", second.next, "name");
+    expect(capped.next).toHaveLength(10);
+    expect(capped.added).toBe(6);
+    expect(capped.capped).toBe(true);
+    expect(capped.next[9]).toEqual({ term: "a6", kind: "name" });
+  });
+});
+
+describe("Start page and verdict copy in both languages", () => {
+  it("shows a distinct label while a question is starting", () => {
+    for (const dict of [en, id]) {
+      expect(typeof dict.start.starting).toBe("string");
+      expect(dict.start.starting).not.toBe(dict.start.loading);
+    }
+  });
+
+  it("labels every verdict in EN and ID", () => {
+    for (const dict of [en, id]) {
+      expect(Object.keys(dict.report.verdictBadge).sort()).toEqual(["meaningful", "not_meaningful", "reversed"]);
+    }
+  });
+
+  it("puts every question in one of three category groups, each with a translated label", () => {
+    expect(new Set(QUESTIONS.map((q) => categoryGroupOf(q.category)))).toEqual(new Set(["behavior", "growth", "motivation"]));
+    for (const dict of [en, id]) {
+      for (const q of QUESTIONS) {
+        expect((dict.start.categoryLabels as Record<string, string>)[q.category], `${q.category} label`).toBeTruthy();
+      }
+    }
+    expect(QUESTION_NUMBERS.q8).toBe(8);
+  });
+});
+
+describe("Research consent on /start follows the stored session", () => {
+  const SESSION = { sessionId: "6f1c2d3e-0000-4000-8000-000000000001", token: "t".repeat(43), consentResearch: true };
+  const fakeWindow = () => {
+    const store = new Map<string, string>();
+    return {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+        removeItem: (k: string) => void store.delete(k),
+      },
+      dispatchEvent: () => true,
+    };
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("saves an untick to the existing session at once instead of leaving a stale draft", async () => {
+    const win = fakeWindow();
+    vi.stubGlobal("window", win);
+    win.localStorage.setItem("hr.session", JSON.stringify(SESSION));
+    const fetchMock = vi.fn<typeof fetch>(async () => Response.json({ sessionId: SESSION.sessionId, consentResearch: false }));
+    vi.stubGlobal("fetch", fetchMock);
+    await changeConsent(false);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ consentResearch: false });
+    expect(win.localStorage.getItem("hr.consentDraft")).toBeNull();
+    expect(readConsentChoice()).toBe(false);
+  });
+
+  it("shows the stored choice again when saving fails", async () => {
+    const win = fakeWindow();
+    vi.stubGlobal("window", win);
+    win.localStorage.setItem("hr.session", JSON.stringify(SESSION));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        Response.json({ error: { code: "database_unavailable", message: "down", details: {} } }, { status: 503 }),
+      ),
+    );
+    await expect(changeConsent(false)).rejects.toMatchObject({ code: "database_unavailable" });
+    expect(readConsentChoice()).toBe(true);
+    expect(win.localStorage.getItem("hr.consentDraft")).toBeNull();
+  });
+
+  it("keeps the choice as a draft until a session exists", async () => {
+    vi.stubGlobal("window", fakeWindow());
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+    await changeConsent(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(readConsentChoice()).toBe(true);
+  });
+});
+
+describe("WER bars", () => {
+  it("draws no bar for a WER shown as 0.0% and a visible sliver for any other", () => {
+    expect(werBarWidth(0, 0.25)).toBe(0);
+    expect(werBarWidth(0.0004, 0.25)).toBe(0);
+    expect(werBarWidth(0.001, 0.25)).toBe(4);
+    expect(werBarWidth(0.25, 0.25)).toBe(320);
   });
 });
 

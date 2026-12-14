@@ -97,6 +97,25 @@ export function createMemoryDb() {
       const a = s.attempts.get(id);
       return a && a.sessionId === sessionId ? publicAttempt(a) : null;
     },
+    async listAttempts(sessionId, limit = 20) {
+      // Reversed insertion order breaks createdAt ties the way a real clock would (later insert = newer).
+      return [...s.attempts.values()]
+        .filter((a) => a.sessionId === sessionId)
+        .reverse()
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit)
+        .map((a) => {
+          const r = s.results.get(a.id);
+          return {
+            attemptId: a.id,
+            questionId: a.questionId,
+            parentAttemptId: a.parentAttemptId,
+            status: a.status,
+            createdAt: a.createdAt,
+            ...(r ? { verdict: r.verdict, gap: r.gap } : {}),
+          };
+        });
+    },
     async updateAttempt(id, patch) {
       const a = s.attempts.get(id);
       if (a) Object.assign(a, clone(patch));

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Globe, Menu, Moon, Sun } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/components/providers";
@@ -49,6 +50,10 @@ export function SiteHeader({ showReadingProgress = false, isLanding = false }: {
   const { t, theme, toggleTheme } = useApp();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
+  // "Sample report" already sits in the nav, so the primary button always leads to recording, except where you already are.
+  const showRecordCta = pathname !== "/start" && pathname !== "/record";
+  const onSample = pathname === "/sample";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -81,14 +86,21 @@ export function SiteHeader({ showReadingProgress = false, isLanding = false }: {
             <Wordmark />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
+          <nav aria-label={t.nav.primaryLabel} className="hidden items-center gap-6 md:flex">
             <Link href={howHref} className="text-sm text-ink-muted transition-colors duration-[160ms] hover:text-ink">
               {t.nav.howItWorks}
             </Link>
             <Link href={privacyHref} className="text-sm text-ink-muted transition-colors duration-[160ms] hover:text-ink">
               {t.nav.privacy}
             </Link>
-            <Link href="/sample" className="text-sm text-ink-muted transition-colors duration-[160ms] hover:text-ink">
+            <Link
+              href="/sample"
+              aria-current={onSample ? "page" : undefined}
+              className={cn(
+                "text-sm transition-colors duration-[160ms] hover:text-ink",
+                onSample ? "text-ink underline decoration-pencil decoration-2 underline-offset-[6px]" : "text-ink-muted",
+              )}
+            >
               {t.nav.sampleReport}
             </Link>
           </nav>
@@ -112,9 +124,11 @@ export function SiteHeader({ showReadingProgress = false, isLanding = false }: {
 
             <DataSheet />
 
-            <Button asChild size="sm" className="ml-1">
-              <Link href="/sample">{t.nav.ctaSample}</Link>
-            </Button>
+            {showRecordCta && (
+              <Button asChild size="sm" className="ml-1">
+                <Link href="/start">{t.landing.ctaRecord}</Link>
+              </Button>
+            )}
           </div>
 
           <div className="flex items-center gap-1 md:hidden">
@@ -140,7 +154,7 @@ export function SiteHeader({ showReadingProgress = false, isLanding = false }: {
                   <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </Button>
               </SheetTrigger>
-              <SheetContent closeLabel="Close">
+              <SheetContent closeLabel={t.nav.close}>
                 <SheetHeader>
                   <SheetTitle>
                     <Wordmark />
@@ -164,7 +178,8 @@ export function SiteHeader({ showReadingProgress = false, isLanding = false }: {
                   <Link
                     href="/sample"
                     onClick={() => setMobileOpen(false)}
-                    className="flex min-h-11 items-center rounded-[6px] px-3 text-base text-ink hover:bg-canvas"
+                    aria-current={onSample ? "page" : undefined}
+                    className="flex min-h-11 items-center rounded-[6px] px-3 text-base text-ink hover:bg-canvas aria-[current=page]:bg-canvas aria-[current=page]:font-medium"
                   >
                     {t.nav.sampleReport}
                   </Link>
@@ -175,11 +190,13 @@ export function SiteHeader({ showReadingProgress = false, isLanding = false }: {
                     <DataSheet variant="secondary" />
                   </div>
 
-                  <Button asChild className="mt-2 w-full">
-                    <Link href="/sample" onClick={() => setMobileOpen(false)}>
-                      {t.nav.ctaSample}
-                    </Link>
-                  </Button>
+                  {showRecordCta && (
+                    <Button asChild className="mt-2 w-full">
+                      <Link href="/start" onClick={() => setMobileOpen(false)}>
+                        {t.landing.ctaRecord}
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </SheetContent>
             </Sheet>

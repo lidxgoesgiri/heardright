@@ -104,6 +104,8 @@ export const correctionResultSchema = z.object({
   guard: guardView,
 });
 
+const verdictSchema = z.enum(["meaningful", "not_meaningful", "reversed"]);
+
 export const reportSchema = z.object({
   attemptId: z.string(),
   questionId: z.string(),
@@ -115,7 +117,7 @@ export const reportSchema = z.object({
   median: z.object({ true: z.number(), heard: z.number() }),
   range: z.object({ true: z.tuple([z.number(), z.number()]), heard: z.tuple([z.number(), z.number()]) }),
   gap: z.number(),
-  verdict: z.enum(["meaningful", "not_meaningful", "reversed"]),
+  verdict: verdictSchema,
   missedTerms: z.array(missedTerm),
   alignments: z.partialRecord(machineSource, alignmentView),
   runs: z.object({ true: z.array(gradeRun), heard: z.array(gradeRun) }),
@@ -135,6 +137,8 @@ export const reportSchema = z.object({
     email: z.string(),
   }),
   sample: z.object({ label: z.string(), note: z.string() }).optional(),
+  // The attempt this one re-records; a reloaded or shared report can still offer the comparison.
+  parentAttemptId: z.uuid().nullable().optional(),
 });
 export type Report = z.infer<typeof reportSchema>;
 
@@ -148,7 +152,21 @@ export const attemptPendingSchema = z.object({
   transcripts: z.partialRecord(z.enum(["engine_a", "engine_b", "web_speech", "corrected"]), transcriptView),
   alignments: z.partialRecord(machineSource, alignmentView).optional(),
   missedTerms: z.array(missedTerm).optional(),
+  parentAttemptId: z.uuid().nullable().optional(),
 });
+
+export const attemptSummarySchema = z.object({
+  attemptId: z.uuid(),
+  questionId: z.string(),
+  parentAttemptId: z.uuid().nullable(),
+  status: z.enum(["transcribed", "corrected", "grading", "graded"]),
+  verdict: verdictSchema.optional(),
+  gap: z.number().optional(),
+  createdAt: z.string(),
+});
+export type AttemptSummary = z.infer<typeof attemptSummarySchema>;
+
+export const sessionAttemptsSchema = z.object({ attempts: z.array(attemptSummarySchema) });
 
 export const compareSchema = z.object({
   parentId: z.uuid(),

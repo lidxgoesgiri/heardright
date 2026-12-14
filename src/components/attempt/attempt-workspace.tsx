@@ -44,14 +44,14 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
   const [report, setReport] = useState<Report | null>(null);
   const [isGrading, setIsGrading] = useState(false);
   const [revealedScores, setRevealedScores] = useState<{ true: number[]; heard: number[] } | null>(null);
-  const [lastEmailOpts, setLastEmailOpts] = useState<{ company?: string; position?: string; interviewDate?: string }>({});
   const [error, setError] = useState<ApiClientError | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const gradingSeenRef = useRef<{ id: string; at: number } | null>(null);
   const gradeRunRef = useRef(0);
 
-  const hasParent = useSyncExternalStore(
+  // Fallback for reports served before the API carried parentAttemptId.
+  const hasStoredParent = useSyncExternalStore(
     () => () => {},
     () => {
       try {
@@ -124,11 +124,11 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
     );
   }
 
-  async function handleStartGrading(emailOpts: { company?: string; position?: string; interviewDate?: string }) {
+  // Email details are filled in on the report itself, after the score is visible.
+  async function handleStartGrading() {
     const run = ++gradeRunRef.current;
     // If another tab still holds the run (409), polling restarts with a fresh 95 s window.
     gradingSeenRef.current = null;
-    setLastEmailOpts(emailOpts);
     setError(null);
     runWithViewTransition(
       () => {
@@ -141,7 +141,7 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
     );
 
     try {
-      const graded = await gradeAttempt(attemptId, emailOpts);
+      const graded = await gradeAttempt(attemptId);
       setRevealedScores(graded.scores);
       window.setTimeout(() => {
         runWithViewTransition(
@@ -186,10 +186,11 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
   }
 
   const activeStep = report ? 3 : isGrading ? 2 : 1;
+  const hasParent = Boolean(report?.parentAttemptId || pending?.parentAttemptId) || hasStoredParent;
 
   return (
     <div className="space-y-6">
-      <nav aria-label="Progress" className="flex flex-wrap items-center gap-2 text-xs font-mono">
+      <nav aria-label={t.nav.progressLabel} className="flex flex-wrap items-center gap-2 text-xs font-mono">
         {[
           { step: 1, label: t.attempt.stepCorrection },
           { step: 2, label: t.attempt.stepGrading },
@@ -216,7 +217,7 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
           error={error}
           onRetry={
             pending?.status === "corrected" || pending?.status === "grading"
-              ? () => void handleStartGrading(lastEmailOpts)
+              ? () => void handleStartGrading()
               : triggerReload
           }
         />
@@ -229,7 +230,6 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
       ) : pending ? (
         <CorrectionEditor
           attempt={pending}
-          initialEmail={lastEmailOpts}
           onCorrected={handleCorrected}
           onStartGrading={handleStartGrading}
           onSyncAttempt={triggerReload}

@@ -1,4 +1,4 @@
-export const EMAIL_VERSION = "email-v1";
+export const EMAIL_VERSION = "email-v2";
 
 export type EmailInput = {
   company?: string;
@@ -12,14 +12,22 @@ export type EmailInput = {
 const field = (value: string | undefined, placeholder: string) =>
   value?.replace(/[\r\n\t]+/g, " ").trim().slice(0, 80) || placeholder;
 
-/** email-v1: fixed template asking for a human review or another interview format. Not legal advice. */
+/**
+ * email-v2: fixed template asking for a human review or another interview format. Not legal advice.
+ * Changed from v1: a word error rate that rounds to 0% is never quoted as "missed about 0% of my words".
+ */
 export function buildEmail(input: EmailInput): { subject: string; body: string } {
   const company = field(input.company, "[Company]");
   const position = field(input.position, "[Position]");
   const date = field(input.interviewDate, "[Interview date]");
   const pct = Math.round(input.heardWer * 100);
   const terms = input.missedTerms.slice(0, 3).map((t) => `"${t}"`).join(", ");
-  const finding = `one of them changed or missed about ${pct}% of my words${terms ? `, including key terms such as ${terms}` : ""}`;
+  const finding =
+    pct > 0
+      ? `one of them changed or missed about ${pct}% of my words${terms ? `, including key terms such as ${terms}` : ""}`
+      : terms
+        ? `one of them missed key terms such as ${terms}`
+        : "some wording or formatting nuances can still differ in automated transcription";
 
   return {
     subject: `Request for a human review of my interview for the ${position} role`,
