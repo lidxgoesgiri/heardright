@@ -265,7 +265,7 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
               aria-hidden={!showScoreChip}
             >
               <Badge variant="caution" className="whitespace-nowrap font-mono text-xs">
-                {t.landing.sampleChipLabel}
+                {t.landing.s5Illustration}
               </Badge>
               <Badge variant="pencil" className="whitespace-nowrap font-mono text-xs tabular-nums">
                 {t.landing.sampleScoreChip}
