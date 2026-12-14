@@ -169,6 +169,7 @@ export const en = {
     termsLimitReached: "All 10 slots are used. Remove a term to add another.",
     playbackLabel: "Play back your recording",
     uploadAudioBtn: "Upload an audio file",
+    decodingAudio: "Reading audio file...",
     uploadHint: "WAV, MP3, M4A, WebM or OGG, 5 seconds to 2 minutes, up to 10 MB. Converted in your browser.",
     micFallback: "Microphone {n}",
     backToQuestions: "Change question",
@@ -274,7 +275,7 @@ export const en = {
     sampleBadge: "Sample, synthetic voice",
     sampleCta: "Record your own",
     sampleNotice:
-      "Measured sample: a scripted answer read by a synthetic voice, scored with the same rules as a live report. Not a team or user recording. No daily quota was used.",
+      "Measured result: a scripted answer read by a synthetic voice (Windows SAPI), run through both engines and the grader with the same rules on 14 Dec 2026. Not a team or user recording. No daily quota was used.",
     verdictMeaningfulTitle: "Meaningful score loss from mishearings",
     verdictMeaningfulDesc:
       "What you said scored higher than what the machine heard across every run, with non-overlapping score ranges and a median gap of at least 1 point.",
@@ -405,6 +406,7 @@ export const en = {
     historyTitle: "Recent attempts",
     historyLoading: "Loading attempts...",
     historyEmpty: "No attempts in this session yet.",
+    historyError: "Could not load your recent attempts right now.",
     reRecordTag: "re-recording",
     statusLabels: {
       transcribed: "needs correction",

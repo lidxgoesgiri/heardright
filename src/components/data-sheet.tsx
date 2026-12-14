@@ -30,29 +30,13 @@ import {
 import {
   deleteCurrentSession,
   fetchSessionAttempts,
-  readStoredSession,
+  getSessionSnapshot,
   subscribeSession,
-  type StoredSession,
 } from "@/lib/api";
 import { questionById } from "@/lib/questions";
 import type { AttemptSummary } from "@/lib/schemas";
 
 const HISTORY_SHOWN = 10;
-
-let cachedRaw: string | null | undefined;
-let cachedSession: StoredSession | null = null;
-
-function getSessionSnapshot(): StoredSession | null {
-  try {
-    const raw = window.localStorage.getItem("hr.session");
-    if (raw === cachedRaw) return cachedSession;
-    cachedRaw = raw;
-    cachedSession = readStoredSession();
-    return cachedSession;
-  } catch {
-    return null;
-  }
-}
 
 export function DataSheet({
   triggerLabel,
@@ -66,6 +50,8 @@ export function DataSheet({
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [history, setHistory] = useState<AttemptSummary[] | null>(null);
+  const [historyError, setHistoryError] = useState(false);
+  const [historyReloadTick, setHistoryReloadTick] = useState(0);
   const historyRequestRef = useRef<AbortController | null>(null);
   const session = useSyncExternalStore(subscribeSession, getSessionSnapshot, () => null);
   const sessionId = session?.sessionId;
@@ -77,13 +63,18 @@ export function DataSheet({
     historyRequestRef.current = request;
     fetchSessionAttempts(request.signal)
       .then((list) => {
-        if (!request.signal.aborted) setHistory(list);
+        if (!request.signal.aborted) {
+          setHistoryError(false);
+          setHistory(list);
+        }
       })
       .catch(() => {
-        if (!request.signal.aborted) setHistory([]);
+        if (!request.signal.aborted) {
+          setHistoryError(true);
+        }
       });
     return () => request.abort();
-  }, [open, sessionId]);
+  }, [open, sessionId, historyReloadTick]);
 
   async function handleDelete() {
     // Stop the history request first: a fetch still running when the session goes away ends as a console error.
@@ -92,6 +83,7 @@ export function DataSheet({
     try {
       await deleteCurrentSession();
       setHistory(null);
+      setHistoryError(false);
       setOpen(false);
       toast.success(t.dataSheet.deletedToast);
       router.replace("/start");
@@ -155,7 +147,23 @@ export function DataSheet({
               <h3 id="history-heading" className="text-sm font-medium text-ink">
                 {t.dataSheet.historyTitle}
               </h3>
-              {history === null ? (
+              {historyError ? (
+                <div className="space-y-2 rounded-[8px] border border-border-subtle bg-canvas p-3">
+                  <p className="text-sm text-ink-muted">{t.dataSheet.historyError}</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setHistoryError(false);
+                      setHistory(null);
+                      setHistoryReloadTick((n) => n + 1);
+                    }}
+                  >
+                    {t.start.retry}
+                  </Button>
+                </div>
+              ) : history === null ? (
                 <p className="text-sm text-ink-muted">{t.dataSheet.historyLoading}</p>
               ) : history.length === 0 ? (
                 <p className="text-sm text-ink-muted">{t.dataSheet.historyEmpty}</p>

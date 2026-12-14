@@ -284,15 +284,45 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
 
         ScrollTrigger.refresh();
 
+        // Cross-route hash navigation (e.g. /sample -> /#privacy) scrolls before GSAP pin spacers mount;
+        // re-align to the target section once pins are measured (B3).
+        let userInteracted = false;
+        const markInteracted = () => {
+          userInteracted = true;
+        };
+        window.addEventListener("wheel", markInteracted, { passive: true, once: true });
+        window.addEventListener("touchstart", markInteracted, { passive: true, once: true });
+
+        const alignHashTarget = (force = false) => {
+          if (cancelled || (!force && userInteracted)) return;
+          const hash = window.location.hash;
+          if (!hash || hash.length < 2) return;
+          const target = document.getElementById(hash.slice(1));
+          if (!target || !rootRef.current?.contains(target)) return;
+          const top = Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - 72));
+          window.scrollTo({ top, behavior: "auto" });
+          ScrollTrigger.update();
+        };
+
+        const onHashChange = () => alignHashTarget(true);
+        window.addEventListener("hashchange", onHashChange);
+        alignHashTarget(false);
+
         refreshFnRef.current = () => ScrollTrigger.refresh();
 
         if (document.fonts?.ready) {
           void document.fonts.ready.then(() => {
-            if (!cancelled) ScrollTrigger.refresh();
+            if (!cancelled) {
+              ScrollTrigger.refresh();
+              alignHashTarget(false);
+            }
           });
         }
 
         revertAll = () => {
+          window.removeEventListener("wheel", markInteracted);
+          window.removeEventListener("touchstart", markInteracted);
+          window.removeEventListener("hashchange", onHashChange);
           refreshFnRef.current = null;
           mm.revert();
         };

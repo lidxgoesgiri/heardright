@@ -102,8 +102,11 @@ export function RecorderWorkspace({
   const [webSpeechText, setWebSpeechText] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState<ApiClientError | { code: string; message?: string } | null>(null);
-  // True while a 429 countdown runs: the main send button stays locked with the error card's own retry button.
+  // Cooldown timestamp lives in workspace state so clicking "Record again" never drops an active 429 lock (B12).
   const [rateLimitedActive, setRateLimitedActive] = useState(false);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [cooldownNow, setCooldownNow] = useState(0);
+  const [isDecoding, setIsDecoding] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
   const audioUrlRef = useRef<string | null>(null);
@@ -154,6 +157,19 @@ export function RecorderWorkspace({
     };
   }, []);
 
+  useEffect(() => {
+    if (cooldownUntil <= 0) return;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setCooldownNow(now);
+      if (now >= cooldownUntil) {
+        setCooldownUntil(0);
+        window.clearInterval(id);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [cooldownUntil]);
+
   // Owns the playback URL of the current take: revoked whenever the take is replaced or dropped.
   const replaceRecording = useCallback((next: RecordingResult | null) => {
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
@@ -203,9 +219,11 @@ export function RecorderWorkspace({
   }, [acceptTake]);
 
   async function handleFile(file: File | undefined) {
-    if (!file || decodingRef.current || phase === "recording" || phase === "submitting") return;
+    if (!file || decodingRef.current || startingRef.current || phase === "recording" || phase === "submitting") return;
     decodingRef.current = true;
+    setIsDecoding(true);
     setError(null);
+    setStatusMessage(t.record.decodingAudio);
     try {
       acceptTake(await decodeAudioFileToWav(file));
     } catch (e) {
@@ -215,12 +233,13 @@ export function RecorderWorkspace({
       setError({ code: e instanceof AudioFileError ? e.code : "file_decode_failed" });
     } finally {
       decodingRef.current = false;
+      setIsDecoding(false);
     }
   }
 
   async function startRecording() {
-    // A second click while the mic permission prompt is open would open a second stream and timer.
-    if (mode === "closed" || startingRef.current) return;
+    // Block double clicks and prevent mic capture from racing an active audio-file decode (B13).
+    if (mode === "closed" || startingRef.current || decodingRef.current) return;
     startingRef.current = true;
     cancelAnimationFrame(rafRef.current);
     window.clearInterval(timerRef.current);
@@ -337,7 +356,9 @@ export function RecorderWorkspace({
         domErr?.name === "DevicesNotFoundError" ||
         domErr?.name === "OverconstrainedError"
       ) {
-        // No input device, or the picked one was unplugged.
+        // No input device, or the previously selected external mic was unplugged: reset to default & refresh list (B16).
+        if (selectedDeviceId) setSelectedDeviceId("");
+        void refreshDevices();
         setError({ code: "mic_not_found" });
       } else {
         setError({ code: "generic", message: e instanceof Error ? e.message : undefined });
@@ -348,13 +369,16 @@ export function RecorderWorkspace({
     }
   }
 
+  const remainingCooldownSec = cooldownUntil > cooldownNow ? Math.ceil((cooldownUntil - cooldownNow) / 1000) : 0;
+  const isCoolingDown = remainingCooldownSec > 0 || rateLimitedActive;
+
   async function handleSubmit() {
     if (
       submittingRef.current ||
       !recording ||
       recording.durationSec < MIN_RECORD_SEC ||
       recording.isSilent ||
-      rateLimitedActive ||
+      isCoolingDown ||
       !idempotencyKey
     ) {
       return;
@@ -389,7 +413,13 @@ export function RecorderWorkspace({
       if (e instanceof ApiClientError && e.code === "unsupported_audio") {
         console.error("WAV encoder rejected by server:", e);
       }
-      setError(e instanceof ApiClientError ? e : new ApiClientError(500, "generic", t.errors.generic));
+      const nextErr = e instanceof ApiClientError ? e : new ApiClientError(500, "generic", t.errors.generic);
+      setError(nextErr);
+      if (nextErr.code === "rate_limited") {
+        const now = Date.now();
+        setCooldownNow(now);
+        setCooldownUntil(now + Math.max(1, Math.ceil(nextErr.retryAfterSec ?? 30)) * 1000);
+      }
       if (e instanceof ApiClientError && RE_RECORD_CODES.has(e.code)) {
         // Drop the rejected take so the only way forward is a new recording.
         replaceRecording(null);
@@ -503,7 +533,7 @@ export function RecorderWorkspace({
               ) : (
                 <motion.button
                   type="button"
-                  disabled={mode === "closed"}
+                  disabled={mode === "closed" || isDecoding}
                   whileHover={reducedMotion ? undefined : { scale: 1.02 }}
                   whileTap={reducedMotion ? undefined : { scale: 0.97 }}
                   transition={{ duration: 0.09 }}
@@ -584,9 +614,15 @@ export function RecorderWorkspace({
                     void handleFile(file);
                   }}
                 />
-                <Button type="button" variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isDecoding}
+                  onClick={() => fileInputRef.current?.click()}
+                >
                   <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  <span>{t.record.uploadAudioBtn}</span>
+                  <span>{isDecoding ? t.record.decodingAudio : t.record.uploadAudioBtn}</span>
                 </Button>
                 <p className="text-xs text-ink-muted">{t.record.uploadHint}</p>
               </div>
@@ -610,13 +646,24 @@ export function RecorderWorkspace({
                 </Button>
                 <Button
                   type="button"
-                  disabled={!canResend || rateLimitedActive}
+                  disabled={!canResend || isCoolingDown}
                   onClick={() => void handleSubmit()}
                 >
                   <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  <span>{error && canResend ? t.record.retrySubmit : t.record.submitRecording}</span>
+                  <span>
+                    {remainingCooldownSec > 0 && !error
+                      ? formatTime(remainingCooldownSec)
+                      : error && canResend
+                        ? t.record.retrySubmit
+                        : t.record.submitRecording}
+                  </span>
                 </Button>
               </div>
+            )}
+            {phase === "ready" && remainingCooldownSec > 0 && !error && (
+              <p className="mt-2 text-xs text-caution">
+                {formatTemplate(t.errors.rate_limited, { countdown: formatTime(remainingCooldownSec) })}
+              </p>
             )}
 
             {/* Live Web Speech preview if opted in */}
@@ -634,7 +681,7 @@ export function RecorderWorkspace({
                 <select
                   id="mic-select"
                   value={selectedDeviceId}
-                  disabled={phase === "recording"}
+                  disabled={phase === "recording" || isDecoding}
                   onChange={(e) => setSelectedDeviceId(e.target.value)}
                   className="h-11 min-w-[210px] max-w-full rounded-[6px] border border-border-input bg-canvas px-2.5 py-2 text-xs leading-normal text-ink"
                 >

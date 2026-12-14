@@ -67,22 +67,47 @@ const SESSION_KEY = "hr.session";
 export const SESSION_CHANGE_EVENT = "hr:session-change";
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 
+// In-memory fallbacks keep the current tab working when strict privacy settings block localStorage (B1).
+let memorySession: StoredSession | null = null;
+let memoryConsentDraft: boolean | null = null;
+let cachedSessionKey: string | null | undefined;
+let cachedSessionObj: StoredSession | null = null;
+
 export function readStoredSession(): StoredSession | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
+    if (!raw) {
+      memorySession = null;
+      return null;
+    }
     const parsed = JSON.parse(raw) as Partial<StoredSession>;
     if (typeof parsed.sessionId === "string" && typeof parsed.token === "string") {
-      return {
+      memorySession = {
         sessionId: parsed.sessionId,
         token: parsed.token,
         consentResearch: Boolean(parsed.consentResearch),
       };
+      return memorySession;
     }
+    memorySession = null;
     return null;
   } catch {
-    return null;
+    return memorySession;
+  }
+}
+
+/** Reference-stable snapshot for useSyncExternalStore; falls back to memory when localStorage is blocked. */
+export function getSessionSnapshot(): StoredSession | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY);
+    if (raw === cachedSessionKey) return cachedSessionObj;
+    cachedSessionKey = raw;
+    cachedSessionObj = readStoredSession();
+    return cachedSessionObj;
+  } catch {
+    return memorySession;
   }
 }
 
@@ -98,16 +123,19 @@ export function subscribeSession(callback: () => void) {
 
 export function writeStoredSession(session: StoredSession | null) {
   if (typeof window === "undefined") return;
+  memorySession = session;
+  cachedSessionKey = session ? JSON.stringify(session) : null;
+  cachedSessionObj = session;
   try {
     if (session) {
-      window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      window.localStorage.setItem(SESSION_KEY, cachedSessionKey!);
     } else {
       window.localStorage.removeItem(SESSION_KEY);
     }
-    window.dispatchEvent(new CustomEvent(SESSION_CHANGE_EVENT, { detail: session }));
   } catch {
-    // Ignore storage errors.
+    // Storage blocked: memorySession still holds the session for this tab.
   }
+  window.dispatchEvent(new CustomEvent(SESSION_CHANGE_EVENT, { detail: session }));
 }
 
 const CONSENT_DRAFT_KEY = "hr.consentDraft";
@@ -116,9 +144,13 @@ const CONSENT_DRAFT_KEY = "hr.consentDraft";
 export function readConsentChoice(): boolean {
   try {
     const draft = window.localStorage.getItem(CONSENT_DRAFT_KEY);
-    if (draft === "true" || draft === "false") return draft === "true";
+    if (draft === "true" || draft === "false") {
+      memoryConsentDraft = draft === "true";
+      return memoryConsentDraft;
+    }
+    memoryConsentDraft = null;
   } catch {
-    // Storage blocked: fall back to the session.
+    if (memoryConsentDraft !== null) return memoryConsentDraft;
   }
   return readStoredSession()?.consentResearch ?? false;
 }
@@ -126,13 +158,14 @@ export function readConsentChoice(): boolean {
 /** Stores an unsaved consent tick; `null` drops it once the session holds the choice or is deleted. */
 export function writeConsentDraft(value: boolean | null) {
   if (typeof window === "undefined") return;
+  memoryConsentDraft = value;
   try {
     if (value === null) window.localStorage.removeItem(CONSENT_DRAFT_KEY);
     else window.localStorage.setItem(CONSENT_DRAFT_KEY, String(value));
-    window.dispatchEvent(new CustomEvent(SESSION_CHANGE_EVENT));
   } catch {
-    // Ignore storage errors.
+    // Storage blocked: memoryConsentDraft keeps the choice for this tab.
   }
+  window.dispatchEvent(new CustomEvent(SESSION_CHANGE_EVENT));
 }
 
 export function generateIdempotencyKey(): string {

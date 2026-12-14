@@ -171,6 +171,7 @@ export const id: Dictionary = {
     termsLimitReached: "Ke-10 slot sudah terpakai. Hapus satu istilah untuk menambah yang lain.",
     playbackLabel: "Putar ulang rekamanmu",
     uploadAudioBtn: "Unggah file audio",
+    decodingAudio: "Membaca file audio...",
     uploadHint: "WAV, MP3, M4A, WebM, atau OGG, 5 detik sampai 2 menit, maksimal 10 MB. Dikonversi di browser-mu.",
     micFallback: "Mikrofon {n}",
     backToQuestions: "Ganti pertanyaan",
@@ -276,7 +277,7 @@ export const id: Dictionary = {
     sampleBadge: "Contoh, suara sintetis",
     sampleCta: "Rekam jawabanmu sendiri",
     sampleNotice:
-      "Contoh hasil ukur: jawaban berskrip yang dibacakan suara sintetis, dinilai dengan aturan yang sama seperti rapor asli. Bukan rekaman tim atau pengguna. Tidak memakai kuota harian.",
+      "Hasil ukur: jawaban bernaskah yang dibacakan suara sintetis (Windows SAPI), dijalankan lewat kedua mesin dan penilai dengan aturan yang sama pada 14 Des 2026. Bukan rekaman tim atau pengguna. Tidak memakai kuota harian.",
     verdictMeaningfulTitle: "Kehilangan skor akibat salah dengar ini berarti",
     verdictMeaningfulDesc:
       "Ucapanmu mendapat skor lebih tinggi daripada yang didengar mesin di semua run, tanpa rentang yang bertumpuk dan selisih median minimal 1 poin.",
@@ -407,6 +408,7 @@ export const id: Dictionary = {
     historyTitle: "Percobaan terbaru",
     historyLoading: "Memuat percobaan...",
     historyEmpty: "Belum ada percobaan di sesi ini.",
+    historyError: "Gagal memuat daftar percobaan terbaru saat ini.",
     reRecordTag: "rekam ulang",
     statusLabels: {
       transcribed: "perlu koreksi",

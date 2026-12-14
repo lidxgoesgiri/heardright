@@ -436,6 +436,42 @@ describe("correction, grading and report", () => {
     expect(report.flags).not.toContain("rewrite_suspected");
   });
 
+  it("does not stain an already-saved honest correction when a later 422 rewrite is backed out (B15)", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    await expectShape(await postCorrection(s.token, created.attemptId, { correctedText: CORRECTED }), 200, correctionResultSchema);
+    const rewrite = "Honestly my best project was redesigning the whole onboarding flow for new customers at a fintech startup last summer.";
+    await expectError(await postCorrection(s.token, created.attemptId, { correctedText: rewrite }), 422, "rewrite_suspected");
+    const report = await expectShape(await postGrade(s.token, created.attemptId), 200, reportSchema);
+    expect(report.flags).not.toContain("rewrite_suspected");
+  });
+
+  it("falls back cleanly to the secondary model on a primary 429 without mixing models (B9)", async () => {
+    fake.chat = (user, model) =>
+      model === "openai/gpt-oss-120b"
+        ? { status: 429, headers: { "retry-after": "20" } }
+        : chatOk(JSON.stringify(scoresFor(user)));
+    const s = await newSession();
+    const { report } = await gradedAttempt(s.token);
+    expect(report.graderModel).toBe("qwen/qwen3.8-27b");
+    expect(report.runs.true.length).toBe(3);
+    expect(report.runs.heard.length).toBe(3);
+  });
+
+  it("retries a short primary grader 429 inside budget and completes on the primary model (B9)", async () => {
+    let primaryHits = 0;
+    fake.chat = (user, model) => {
+      if (model === "openai/gpt-oss-120b" && ++primaryHits === 1) {
+        return { status: 429, headers: { "retry-after": "1" } };
+      }
+      return chatOk(JSON.stringify(scoresFor(user)));
+    };
+    const s = await newSession();
+    const { report } = await gradedAttempt(s.token);
+    expect(report.graderModel).toBe("openai/gpt-oss-120b");
+    expect(primaryHits).toBeGreaterThanOrEqual(7);
+  });
+
   it("retries an invalid grader answer once, then answers 502 and leaves the attempt gradable", async () => {
     fake.chat = () => chatOk("not json at all");
     const s = await newSession();

@@ -9,10 +9,17 @@ import {
   downsampleTo16k,
   encodeWavPcm16Mono,
   MAX_UPLOAD_FILE_BYTES,
+  toRecording,
 } from "@/lib/audio/wav-recorder";
 import { parseTermDraft } from "@/components/record/term-chips-input";
 import { werBarWidth } from "@/components/report/wer-bars";
-import { changeConsent, readConsentChoice } from "@/lib/api";
+import {
+  changeConsent,
+  getSessionSnapshot,
+  readConsentChoice,
+  readStoredSession,
+  writeStoredSession,
+} from "@/lib/api";
 import { buildSampleReport } from "@/lib/demo";
 import { categoryGroupOf, QUESTION_NUMBERS, QUESTIONS } from "@/lib/questions";
 import { reportSchema } from "@/lib/schemas";
@@ -203,6 +210,47 @@ describe("Research consent on /start follows the stored session", () => {
     await changeConsent(true);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(readConsentChoice()).toBe(true);
+  });
+
+  it("keeps session and consent in memory when localStorage is blocked (B1)", () => {
+    const blocked = {
+      localStorage: {
+        getItem: () => {
+          throw new Error("SecurityError");
+        },
+        setItem: () => {
+          throw new Error("SecurityError");
+        },
+        removeItem: () => {
+          throw new Error("SecurityError");
+        },
+      },
+      dispatchEvent: () => true,
+    };
+    vi.stubGlobal("window", blocked);
+    writeStoredSession(SESSION);
+    expect(readStoredSession()).toEqual(SESSION);
+    expect(getSessionSnapshot()).toEqual(SESSION);
+    writeStoredSession(null);
+    expect(readStoredSession()).toBeNull();
+  });
+});
+
+describe("B14 & B19 regressions", () => {
+  it("measures silence on the downsampled 16 kHz samples so a single 48 kHz pop matches validateWav (B14)", () => {
+    const samples48k = new Float32Array(48000 * 6);
+    // One 48 kHz sample at 0.03 averages to 0.01 after 3:1 box downsampling -> silent on both client and server.
+    samples48k[1000] = 0.03;
+    const rec = toRecording(samples48k, 48000);
+    expect(rec.isSilent).toBe(true);
+    expect(() => validateWav(rec.buffer)).toThrow();
+  });
+
+  it("keeps Windows SAPI and 14 Dec 2026 provenance in EN and ID sample notices (B19)", () => {
+    expect(en.report.sampleNotice).toContain("Windows SAPI");
+    expect(en.report.sampleNotice).toContain("14 Dec 2026");
+    expect(id.report.sampleNotice).toContain("Windows SAPI");
+    expect(id.report.sampleNotice).toContain("14 Des 2026");
   });
 });
 

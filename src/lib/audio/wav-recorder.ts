@@ -101,16 +101,50 @@ export type RecordingResult = {
   isSilent: boolean;
 };
 
-function toRecording(samples: Float32Array, sampleRate: number): RecordingResult {
-  const buffer = encodeWavPcm16Mono(samples, sampleRate);
+export function toRecording(samples: Float32Array, sampleRate: number): RecordingResult {
+  // Measure signal level on the exact 16 kHz capped samples that reach the server WAV (B14).
+  const mono16k = downsampleTo16k(samples, sampleRate);
+  const maxSamples = Math.min(MAX_RECORD_SEC * TARGET_SAMPLE_RATE, Math.floor((MAX_WAV_BYTES - 44) / 2));
+  const capped = mono16k.length > maxSamples ? mono16k.subarray(0, maxSamples) : mono16k;
+  const buffer = encodeWavPcm16Mono(capped, TARGET_SAMPLE_RATE);
   const durationSec = Math.round(((buffer.byteLength - 44) / (TARGET_SAMPLE_RATE * 2)) * 100) / 100;
-  return { blob: new Blob([buffer], { type: "audio/wav" }), buffer, durationSec, ...computeFloat32SignalLevel(samples) };
+  return { blob: new Blob([buffer], { type: "audio/wav" }), buffer, durationSec, ...computeFloat32SignalLevel(capped) };
 }
 
 const audioContextCtor = (): typeof AudioContext | undefined =>
   typeof window === "undefined"
     ? undefined
     : window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+
+/** Fast metadata duration probe so overlong/short compressed files fail before full PCM decode into RAM (B13). */
+function probeAudioDuration(file: File): Promise<number | null> {
+  if (typeof document === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const audio = document.createElement("audio");
+    const url = URL.createObjectURL(file);
+    let settled = false;
+    const finish = (value: number | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
+      audio.src = "";
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    const timer = window.setTimeout(() => finish(null), 3000);
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => {
+      const d = audio.duration;
+      finish(Number.isFinite(d) && d > 0 ? d : null);
+    };
+    audio.onerror = () => finish(null);
+    audio.src = url;
+  });
+}
 
 export type AudioFileErrorCode = "audio_too_large" | "audio_too_short" | "audio_too_long" | "file_decode_failed";
 
@@ -124,6 +158,11 @@ export class AudioFileError extends Error {
 /** Decodes a picked audio file (any format the browser plays) into the same 16 kHz mono WAV a live take produces. */
 export async function decodeAudioFileToWav(file: File): Promise<RecordingResult> {
   if (file.size > MAX_UPLOAD_FILE_BYTES) throw new AudioFileError("audio_too_large");
+  const probedDuration = await probeAudioDuration(file);
+  if (probedDuration !== null) {
+    if (probedDuration < MIN_RECORD_SEC) throw new AudioFileError("audio_too_short");
+    if (probedDuration > MAX_RECORD_SEC) throw new AudioFileError("audio_too_long");
+  }
   const AudioCtx = audioContextCtor();
   if (!AudioCtx) throw new AudioFileError("file_decode_failed");
   const ctx = new AudioCtx();

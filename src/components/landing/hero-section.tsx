@@ -203,18 +203,17 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
               </span>
             ))}
             <span data-hero-word className="inline-flex items-center whitespace-nowrap align-baseline">
-              <MisheardMark
-                kind="strike"
-                tone="pencil"
-                show={showMarks}
-                strokeWidth={2.5}
-                padding={[0, 4]}
-                className="inline-block leading-[1.05]"
-              >
-                <span className="inline-block rounded-[6px] bg-pencil-tint/70 dark:bg-pencil/25 px-1.5 py-0.5 font-mono text-[0.68em] font-medium leading-none tracking-tight text-ink">
-                  {t.landing.heroLine2Quote}
-                </span>
-              </MisheardMark>
+              <span className="inline-block rounded-[6px] bg-pencil-tint/70 dark:bg-pencil/25 px-1.5 py-0.5 font-mono text-[0.68em] font-medium leading-[1.08] tracking-tight text-ink">
+                <MisheardMark
+                  kind="strike"
+                  tone="pencil"
+                  show={showMarks}
+                  strokeWidth={2.5}
+                  padding={[0, 3]}
+                >
+                  <del className="no-underline">{t.landing.heroLine2Quote}</del>
+                </MisheardMark>
+              </span>
             </span>
           </span>
         </h1>
@@ -272,20 +271,18 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
                 {t.landing.sampleScoreChip}
               </Badge>
             </div>
-            {/* Stays in place while the sequence plays, so the row does not jump and the control is never lost. */}
-            {!reducedMotion && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={!canReplay}
-                onClick={() => setPlayId((n) => n + 1)}
-                className="min-h-9 px-2.5 text-xs text-ink-muted hover:text-ink"
-              >
-                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{canReplay ? t.landing.replay : t.landing.replaying}</span>
-              </Button>
-            )}
+            {/* Stays in place while the sequence plays; CSS motion-reduce:hidden avoids SSR hydration mismatch (B2). */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!canReplay}
+              onClick={() => setPlayId((n) => n + 1)}
+              className="min-h-9 px-2.5 text-xs text-ink-muted hover:text-ink motion-reduce:hidden"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{canReplay ? t.landing.replay : t.landing.replaying}</span>
+            </Button>
           </div>
         </div>
 
