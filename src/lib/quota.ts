@@ -6,7 +6,9 @@ import { graderProvider } from "./providers/groq";
 
 export const SAVER_AT = 0.8;
 export const CLOSED_AT = 0.95;
-export const NEURONS_PER_AUDIO_MINUTE = 41.14;
+// whisper-large-v3-turbo: $0.000513 per audio minute at $0.011 per 1,000 neurons.
+// shortcut: the older @cf/openai/whisper costs about 12% less, so with that override usage is overcounted (the safe side).
+export const NEURONS_PER_AUDIO_MINUTE = 46.64;
 export const GROQ_MIN_BILLED_SEC = 10;
 export const MIN_GRADER_TPM = 7000;
 

@@ -59,6 +59,7 @@ const fake = {
   chat: null as null | ((user: string, model: string) => Reply),
   calls: { groq: 0, cloudflare: 0, chat: 0 },
   chatModels: [] as string[],
+  cloudflareRequests: [] as { url: string; contentType: string | null; body: unknown }[],
 };
 const scoresFor = (user: string) =>
   user.includes("cooper")
@@ -82,6 +83,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   }
   if (url.startsWith("https://api.cloudflare.com/")) {
     fake.calls.cloudflare++;
+    fake.cloudflareRequests.push({ url, contentType: new Headers(init?.headers).get("content-type"), body: init?.body });
     return reply(fake.cloudflare.shift() ?? { status: 200, body: { success: true, result: { text: ENGINE_B } } });
   }
   if (url.endsWith("/chat/completions")) {
@@ -267,6 +269,44 @@ describe("POST /api/attempts", () => {
     expect(created).toMatchObject({ questionId: "q2", audioSeconds: 10, displaySource: "engine_a", flags: [], mode: "normal" });
     expect(Object.keys(created.transcripts).sort()).toEqual(["engine_a", "engine_b"]);
     expect(JSON.stringify([...memory.state.attempts.values(), ...memory.state.transcripts.values()])).not.toContain("RIFF");
+  });
+
+  it("asks Engine B for English with loop guards, sending the WAV as base64 JSON", async () => {
+    fake.cloudflareRequests = [];
+    const s = await newSession();
+    await transcribedAttempt(s.token);
+    expect(fake.cloudflareRequests).toHaveLength(1);
+    const [req] = fake.cloudflareRequests;
+    expect(req.url).toMatch(/\/ai\/run\/@cf\/openai\/whisper-large-v3-turbo$/);
+    expect(req.contentType).toBe("application/json");
+    const body = JSON.parse(String(req.body));
+    expect(body).toMatchObject({ language: "en", vad_filter: true, condition_on_previous_text: false });
+    expect(Buffer.from(body.audio, "base64").equals(Buffer.from(makeWav({ seconds: 10 })))).toBe(true);
+  });
+
+  it("treats an empty Engine B transcript as a failed engine when Engine A heard speech", async () => {
+    fake.cloudflare.push({ status: 200, body: { success: true, result: { text: "" } } });
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    expect(created.flags).toEqual(["engine_b_failed", "degraded"]);
+    expect(Object.keys(created.transcripts)).toEqual(["engine_a"]);
+  });
+
+  it("still sends raw WAV bytes when ENGINE_B_MODEL is the older @cf/openai/whisper", async () => {
+    const previous = process.env.ENGINE_B_MODEL;
+    process.env.ENGINE_B_MODEL = "@cf/openai/whisper";
+    fake.cloudflareRequests = [];
+    try {
+      const s = await newSession();
+      await transcribedAttempt(s.token);
+      const [req] = fake.cloudflareRequests;
+      expect(req.url).toMatch(/\/ai\/run\/@cf\/openai\/whisper$/);
+      expect(req.contentType).toBe("application/octet-stream");
+      expect(Buffer.from(req.body as ArrayBuffer).equals(Buffer.from(makeWav({ seconds: 10 })))).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.ENGINE_B_MODEL;
+      else process.env.ENGINE_B_MODEL = previous;
+    }
   });
 
   it("keeps going with one engine when the other returns 500, and marks the attempt degraded", async () => {

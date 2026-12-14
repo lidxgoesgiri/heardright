@@ -179,9 +179,12 @@ export async function createAttempt(input: CreateAttemptInput) {
   }
   if (done.every((o) => !o.text)) throw new ApiError(422, "no_speech_detected", "No speech was detected in the recording.");
 
-  const flags = outcomes.flatMap((o) => (o.ok ? [] : [`${o.source}_${o.reason === "skipped" ? "skipped" : "failed"}`]));
-  if (done.length === 1) flags.push("degraded");
-  const transcripts: Transcript[] = done.map((o) => ({ source: o.source, text: o.text, words: o.words, latencyMs: o.latencyMs }));
+  // An engine that returned nothing while the other heard speech has failed; grading "" would invent a gap.
+  const usable = outcomes.map((o): EngineOutcome => (o.ok && !o.text ? { source: o.source, ok: false, reason: "empty" } : o));
+  const heardBy = usable.filter((o): o is EngineDone => o.ok);
+  const flags = usable.flatMap((o) => (o.ok ? [] : [`${o.source}_${o.reason === "skipped" ? "skipped" : "failed"}`]));
+  if (heardBy.length === 1) flags.push("degraded");
+  const transcripts: Transcript[] = heardBy.map((o) => ({ source: o.source, text: o.text, words: o.words, latencyMs: o.latencyMs }));
   if (input.webSpeechText) transcripts.push({ source: "web_speech", text: input.webSpeechText, words: [], latencyMs: null });
 
   const attempt = await db.createAttempt(
