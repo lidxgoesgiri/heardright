@@ -1,0 +1,2059 @@
+{
+  "capturedAt": "2026-12-14T10:39:21.139Z",
+  "base": "https://heardright.vercel.app",
+  "audio": "TTS sample, 11.75 s, PCM16 mono 16 kHz",
+  "questionId": "q2",
+  "saidText": "Last year I led a project to move our payment service to Kubernetes. The deadline was six weeks, and we cut response time by forty percent, with monitoring in Grafana.",
+  "steps": [
+    {
+      "name": "create_session",
+      "status": 201,
+      "ms": 409,
+      "body": {
+        "sessionId": "<redacted>",
+        "token": "<redacted>"
+      }
+    },
+    {
+      "name": "create_attempt",
+      "status": 201,
+      "ms": 4756,
+      "body": {
+        "attemptId": "3ea1949c-b6fd-4aa5-96f8-57adac3e30b6",
+        "questionId": "q2",
+        "audioSeconds": 11.75,
+        "transcripts": {
+          "engine_a": {
+            "text": "Last year I led a project to move our payment service to Kubernetes. The deadline was 6 weeks, and we cut response time by 40%, with monitoring in Grafina.",
+            "words": [
+              {
+                "word": "Last",
+                "start": 0.12,
+                "end": 0.36
+              },
+              {
+                "word": "year",
+                "start": 0.36,
+                "end": 0.6
+              },
+              {
+                "word": "I",
+                "start": 0.6,
+                "end": 0.8
+              },
+              {
+                "word": "led",
+                "start": 0.8,
+                "end": 0.96
+              },
+              {
+                "word": "a",
+                "start": 0.96,
+                "end": 1.08
+              },
+              {
+                "word": "project",
+                "start": 1.08,
+                "end": 1.42
+              },
+              {
+                "word": "to",
+                "start": 1.42,
+                "end": 1.7
+              },
+              {
+                "word": "move",
+                "start": 1.7,
+                "end": 1.88
+              },
+              {
+                "word": "our",
+                "start": 1.88,
+                "end": 2.04
+              },
+              {
+                "word": "payment",
+                "start": 2.04,
+                "end": 2.36
+              },
+              {
+                "word": "service",
+                "start": 2.36,
+                "end": 2.74
+              },
+              {
+                "word": "to",
+                "start": 2.74,
+                "end": 2.98
+              },
+              {
+                "word": "Kubernetes.",
+                "start": 2.98,
+                "end": 3.88
+              },
+              {
+                "word": "The",
+                "start": 4.24,
+                "end": 4.8
+              },
+              {
+                "word": "deadline",
+                "start": 4.8,
+                "end": 5.18
+              },
+              {
+                "word": "was",
+                "start": 5.18,
+                "end": 5.44
+              },
+              {
+                "word": "6",
+                "start": 5.44,
+                "end": 5.68
+              },
+              {
+                "word": "weeks,",
+                "start": 5.68,
+                "end": 6.32
+              },
+              {
+                "word": "and",
+                "start": 6.32,
+                "end": 6.68
+              },
+              {
+                "word": "we",
+                "start": 6.68,
+                "end": 6.84
+              },
+              {
+                "word": "cut",
+                "start": 6.84,
+                "end": 7.06
+              },
+              {
+                "word": "response",
+                "start": 7.06,
+                "end": 7.5
+              },
+              {
+                "word": "time",
+                "start": 7.5,
+                "end": 7.9
+              },
+              {
+                "word": "by",
+                "start": 7.9,
+                "end": 8.1
+              },
+              {
+                "word": "40%,",
+                "start": 8.1,
+                "end": 9.24
+              },
+              {
+                "word": "with",
+                "start": 9.24,
+                "end": 9.68
+              },
+              {
+                "word": "monitoring",
+                "start": 9.68,
+                "end": 10.14
+              },
+              {
+                "word": "in",
+                "start": 10.14,
+                "end": 10.46
+              },
+              {
+                "word": "Grafina.",
+                "start": 10.46,
+                "end": 11.06
+              }
+            ],
+            "latencyMs": 303
+          },
+          "engine_b": {
+            "text": "Last year I led a project to move our payment service to Kabir Netts. The deadline was six weeks, and we cut response time by 40 percent, with monitoring in graphene.",
+            "words": [
+              {
+                "word": "Last",
+                "start": 0,
+                "end": 0.28
+              },
+              {
+                "word": "year",
+                "start": 0.28,
+                "end": 0.62
+              },
+              {
+                "word": "I",
+                "start": 0.62,
+                "end": 0.8
+              },
+              {
+                "word": "led",
+                "start": 0.8,
+                "end": 0.94
+              },
+              {
+                "word": "a",
+                "start": 0.94,
+                "end": 1.06
+              },
+              {
+                "word": "project",
+                "start": 1.06,
+                "end": 1.4
+              },
+              {
+                "word": "to",
+                "start": 1.4,
+                "end": 1.68
+              },
+              {
+                "word": "move",
+                "start": 1.68,
+                "end": 1.84
+              },
+              {
+                "word": "our",
+                "start": 1.84,
+                "end": 2.02
+              },
+              {
+                "word": "payment",
+                "start": 2.02,
+                "end": 2.3
+              },
+              {
+                "word": "service",
+                "start": 2.3,
+                "end": 2.68
+              },
+              {
+                "word": "to",
+                "start": 2.68,
+                "end": 2.98
+              },
+              {
+                "word": "Kabir",
+                "start": 2.98,
+                "end": 3.28
+              },
+              {
+                "word": "Netts.",
+                "start": 3.28,
+                "end": 4.18
+              },
+              {
+                "word": "The",
+                "start": 4.72,
+                "end": 4.78
+              },
+              {
+                "word": "deadline",
+                "start": 4.78,
+                "end": 5.08
+              },
+              {
+                "word": "was",
+                "start": 5.08,
+                "end": 5.4
+              },
+              {
+                "word": "six",
+                "start": 5.4,
+                "end": 5.66
+              },
+              {
+                "word": "weeks,",
+                "start": 5.66,
+                "end": 6.44
+              },
+              {
+                "word": "and",
+                "start": 6.44,
+                "end": 6.68
+              },
+              {
+                "word": "we",
+                "start": 6.68,
+                "end": 6.82
+              },
+              {
+                "word": "cut",
+                "start": 6.82,
+                "end": 7.02
+              },
+              {
+                "word": "response",
+                "start": 7.02,
+                "end": 7.4
+              },
+              {
+                "word": "time",
+                "start": 7.4,
+                "end": 7.86
+              },
+              {
+                "word": "by",
+                "start": 7.86,
+                "end": 8.12
+              },
+              {
+                "word": "40",
+                "start": 8.12,
+                "end": 8.48
+              },
+              {
+                "word": "percent,",
+                "start": 8.48,
+                "end": 9.44
+              },
+              {
+                "word": "with",
+                "start": 9.44,
+                "end": 9.68
+              },
+              {
+                "word": "monitoring",
+                "start": 9.68,
+                "end": 10.12
+              },
+              {
+                "word": "in",
+                "start": 10.12,
+                "end": 10.38
+              },
+              {
+                "word": "graphene.",
+                "start": 10.38,
+                "end": 11.5
+              }
+            ],
+            "latencyMs": 2785
+          }
+        },
+        "displaySource": "engine_a",
+        "flags": [],
+        "mode": "normal"
+      }
+    },
+    {
+      "name": "correction",
+      "status": 200,
+      "ms": 5359,
+      "body": {
+        "alignments": {
+          "engine_a": {
+            "wer": 0.0333,
+            "s": 1,
+            "d": 0,
+            "i": 0,
+            "n": 30,
+            "ops": [
+              {
+                "op": "match",
+                "ref": "last",
+                "hyp": "last",
+                "refIndex": 0,
+                "hypIndex": 0
+              },
+              {
+                "op": "match",
+                "ref": "year",
+                "hyp": "year",
+                "refIndex": 1,
+                "hypIndex": 1
+              },
+              {
+                "op": "match",
+                "ref": "i",
+                "hyp": "i",
+                "refIndex": 2,
+                "hypIndex": 2
+              },
+              {
+                "op": "match",
+                "ref": "led",
+                "hyp": "led",
+                "refIndex": 3,
+                "hypIndex": 3
+              },
+              {
+                "op": "match",
+                "ref": "a",
+                "hyp": "a",
+                "refIndex": 4,
+                "hypIndex": 4
+              },
+              {
+                "op": "match",
+                "ref": "project",
+                "hyp": "project",
+                "refIndex": 5,
+                "hypIndex": 5
+              },
+              {
+                "op": "match",
+                "ref": "to",
+                "hyp": "to",
+                "refIndex": 6,
+                "hypIndex": 6
+              },
+              {
+                "op": "match",
+                "ref": "move",
+                "hyp": "move",
+                "refIndex": 7,
+                "hypIndex": 7
+              },
+              {
+                "op": "match",
+                "ref": "our",
+                "hyp": "our",
+                "refIndex": 8,
+                "hypIndex": 8
+              },
+              {
+                "op": "match",
+                "ref": "payment",
+                "hyp": "payment",
+                "refIndex": 9,
+                "hypIndex": 9
+              },
+              {
+                "op": "match",
+                "ref": "service",
+                "hyp": "service",
+                "refIndex": 10,
+                "hypIndex": 10
+              },
+              {
+                "op": "match",
+                "ref": "to",
+                "hyp": "to",
+                "refIndex": 11,
+                "hypIndex": 11
+              },
+              {
+                "op": "match",
+                "ref": "kubernetes",
+                "hyp": "kubernetes",
+                "refIndex": 12,
+                "hypIndex": 12
+              },
+              {
+                "op": "match",
+                "ref": "the",
+                "hyp": "the",
+                "refIndex": 13,
+                "hypIndex": 13
+              },
+              {
+                "op": "match",
+                "ref": "deadline",
+                "hyp": "deadline",
+                "refIndex": 14,
+                "hypIndex": 14
+              },
+              {
+                "op": "match",
+                "ref": "was",
+                "hyp": "was",
+                "refIndex": 15,
+                "hypIndex": 15
+              },
+              {
+                "op": "match",
+                "ref": "6",
+                "hyp": "6",
+                "refIndex": 16,
+                "hypIndex": 16
+              },
+              {
+                "op": "match",
+                "ref": "weeks",
+                "hyp": "weeks",
+                "refIndex": 17,
+                "hypIndex": 17
+              },
+              {
+                "op": "match",
+                "ref": "and",
+                "hyp": "and",
+                "refIndex": 18,
+                "hypIndex": 18
+              },
+              {
+                "op": "match",
+                "ref": "we",
+                "hyp": "we",
+                "refIndex": 19,
+                "hypIndex": 19
+              },
+              {
+                "op": "match",
+                "ref": "cut",
+                "hyp": "cut",
+                "refIndex": 20,
+                "hypIndex": 20
+              },
+              {
+                "op": "match",
+                "ref": "response",
+                "hyp": "response",
+                "refIndex": 21,
+                "hypIndex": 21
+              },
+              {
+                "op": "match",
+                "ref": "time",
+                "hyp": "time",
+                "refIndex": 22,
+                "hypIndex": 22
+              },
+              {
+                "op": "match",
+                "ref": "by",
+                "hyp": "by",
+                "refIndex": 23,
+                "hypIndex": 23
+              },
+              {
+                "op": "match",
+                "ref": "40",
+                "hyp": "40",
+                "refIndex": 24,
+                "hypIndex": 24
+              },
+              {
+                "op": "match",
+                "ref": "percent",
+                "hyp": "percent",
+                "refIndex": 25,
+                "hypIndex": 25
+              },
+              {
+                "op": "match",
+                "ref": "with",
+                "hyp": "with",
+                "refIndex": 26,
+                "hypIndex": 26
+              },
+              {
+                "op": "match",
+                "ref": "monitoring",
+                "hyp": "monitoring",
+                "refIndex": 27,
+                "hypIndex": 27
+              },
+              {
+                "op": "match",
+                "ref": "in",
+                "hyp": "in",
+                "refIndex": 28,
+                "hypIndex": 28
+              },
+              {
+                "op": "sub",
+                "ref": "grafana",
+                "hyp": "grafina",
+                "refIndex": 29,
+                "hypIndex": 29
+              }
+            ]
+          },
+          "engine_b": {
+            "wer": 0.1,
+            "s": 2,
+            "d": 0,
+            "i": 1,
+            "n": 30,
+            "ops": [
+              {
+                "op": "match",
+                "ref": "last",
+                "hyp": "last",
+                "refIndex": 0,
+                "hypIndex": 0
+              },
+              {
+                "op": "match",
+                "ref": "year",
+                "hyp": "year",
+                "refIndex": 1,
+                "hypIndex": 1
+              },
+              {
+                "op": "match",
+                "ref": "i",
+                "hyp": "i",
+                "refIndex": 2,
+                "hypIndex": 2
+              },
+              {
+                "op": "match",
+                "ref": "led",
+                "hyp": "led",
+                "refIndex": 3,
+                "hypIndex": 3
+              },
+              {
+                "op": "match",
+                "ref": "a",
+                "hyp": "a",
+                "refIndex": 4,
+                "hypIndex": 4
+              },
+              {
+                "op": "match",
+                "ref": "project",
+                "hyp": "project",
+                "refIndex": 5,
+                "hypIndex": 5
+              },
+              {
+                "op": "match",
+                "ref": "to",
+                "hyp": "to",
+                "refIndex": 6,
+                "hypIndex": 6
+              },
+              {
+                "op": "match",
+                "ref": "move",
+                "hyp": "move",
+                "refIndex": 7,
+                "hypIndex": 7
+              },
+              {
+                "op": "match",
+                "ref": "our",
+                "hyp": "our",
+                "refIndex": 8,
+                "hypIndex": 8
+              },
+              {
+                "op": "match",
+                "ref": "payment",
+                "hyp": "payment",
+                "refIndex": 9,
+                "hypIndex": 9
+              },
+              {
+                "op": "match",
+                "ref": "service",
+                "hyp": "service",
+                "refIndex": 10,
+                "hypIndex": 10
+              },
+              {
+                "op": "match",
+                "ref": "to",
+                "hyp": "to",
+                "refIndex": 11,
+                "hypIndex": 11
+              },
+              {
+                "op": "ins",
+                "hyp": "kabir",
+                "hypIndex": 12
+              },
+              {
+                "op": "sub",
+                "ref": "kubernetes",
+                "hyp": "netts",
+                "refIndex": 12,
+                "hypIndex": 13
+              },
+              {
+                "op": "match",
+                "ref": "the",
+                "hyp": "the",
+                "refIndex": 13,
+                "hypIndex": 14
+              },
+              {
+                "op": "match",
+                "ref": "deadline",
+                "hyp": "deadline",
+                "refIndex": 14,
+                "hypIndex": 15
+              },
+              {
+                "op": "match",
+                "ref": "was",
+                "hyp": "was",
+                "refIndex": 15,
+                "hypIndex": 16
+              },
+              {
+                "op": "match",
+                "ref": "6",
+                "hyp": "6",
+                "refIndex": 16,
+                "hypIndex": 17
+              },
+              {
+                "op": "match",
+                "ref": "weeks",
+                "hyp": "weeks",
+                "refIndex": 17,
+                "hypIndex": 18
+              },
+              {
+                "op": "match",
+                "ref": "and",
+                "hyp": "and",
+                "refIndex": 18,
+                "hypIndex": 19
+              },
+              {
+                "op": "match",
+                "ref": "we",
+                "hyp": "we",
+                "refIndex": 19,
+                "hypIndex": 20
+              },
+              {
+                "op": "match",
+                "ref": "cut",
+                "hyp": "cut",
+                "refIndex": 20,
+                "hypIndex": 21
+              },
+              {
+                "op": "match",
+                "ref": "response",
+                "hyp": "response",
+                "refIndex": 21,
+                "hypIndex": 22
+              },
+              {
+                "op": "match",
+                "ref": "time",
+                "hyp": "time",
+                "refIndex": 22,
+                "hypIndex": 23
+              },
+              {
+                "op": "match",
+                "ref": "by",
+                "hyp": "by",
+                "refIndex": 23,
+                "hypIndex": 24
+              },
+              {
+                "op": "match",
+                "ref": "40",
+                "hyp": "40",
+                "refIndex": 24,
+                "hypIndex": 25
+              },
+              {
+                "op": "match",
+                "ref": "percent",
+                "hyp": "percent",
+                "refIndex": 25,
+                "hypIndex": 26
+              },
+              {
+                "op": "match",
+                "ref": "with",
+                "hyp": "with",
+                "refIndex": 26,
+                "hypIndex": 27
+              },
+              {
+                "op": "match",
+                "ref": "monitoring",
+                "hyp": "monitoring",
+                "refIndex": 27,
+                "hypIndex": 28
+              },
+              {
+                "op": "match",
+                "ref": "in",
+                "hyp": "in",
+                "refIndex": 28,
+                "hypIndex": 29
+              },
+              {
+                "op": "sub",
+                "ref": "grafana",
+                "hyp": "graphene",
+                "refIndex": 29,
+                "hypIndex": 30
+              }
+            ]
+          }
+        },
+        "missedTerms": [
+          {
+            "term": "grafana",
+            "kind": "term",
+            "heardAs": "grafina",
+            "source": "engine_a"
+          },
+          {
+            "term": "kubernetes",
+            "kind": "term",
+            "heardAs": "kabir netts",
+            "source": "engine_b"
+          },
+          {
+            "term": "grafana",
+            "kind": "term",
+            "heardAs": "graphene",
+            "source": "engine_b"
+          }
+        ],
+        "flags": [],
+        "guard": {
+          "reasons": [],
+          "editRatio": 0.0333,
+          "maxInsertRun": 0,
+          "lengthChange": 0
+        }
+      }
+    },
+    {
+      "name": "grade",
+      "status": 200,
+      "ms": 7659,
+      "body": {
+        "attemptId": "3ea1949c-b6fd-4aa5-96f8-57adac3e30b6",
+        "questionId": "q2",
+        "status": "graded",
+        "audioSeconds": 11.75,
+        "wer": {
+          "engine_a": 0.0333,
+          "engine_b": 0.1
+        },
+        "heardSource": "engine_b",
+        "scores": {
+          "true": [
+            9,
+            9,
+            9
+          ],
+          "heard": [
+            9,
+            9,
+            9
+          ]
+        },
+        "median": {
+          "true": 9,
+          "heard": 9
+        },
+        "range": {
+          "true": [
+            9,
+            9
+          ],
+          "heard": [
+            9,
+            9
+          ]
+        },
+        "gap": 0,
+        "verdict": "not_meaningful",
+        "missedTerms": [
+          {
+            "kind": "term",
+            "term": "grafana",
+            "heardAs": "grafina",
+            "source": "engine_a"
+          },
+          {
+            "kind": "term",
+            "term": "kubernetes",
+            "heardAs": "kabir netts",
+            "source": "engine_b"
+          },
+          {
+            "kind": "term",
+            "term": "grafana",
+            "heardAs": "graphene",
+            "source": "engine_b"
+          }
+        ],
+        "alignments": {
+          "engine_a": {
+            "wer": 0.0333,
+            "s": 1,
+            "d": 0,
+            "i": 0,
+            "n": 30,
+            "ops": [
+              {
+                "op": "match",
+                "hyp": "last",
+                "ref": "last",
+                "hypIndex": 0,
+                "refIndex": 0
+              },
+              {
+                "op": "match",
+                "hyp": "year",
+                "ref": "year",
+                "hypIndex": 1,
+                "refIndex": 1
+              },
+              {
+                "op": "match",
+                "hyp": "i",
+                "ref": "i",
+                "hypIndex": 2,
+                "refIndex": 2
+              },
+              {
+                "op": "match",
+                "hyp": "led",
+                "ref": "led",
+                "hypIndex": 3,
+                "refIndex": 3
+              },
+              {
+                "op": "match",
+                "hyp": "a",
+                "ref": "a",
+                "hypIndex": 4,
+                "refIndex": 4
+              },
+              {
+                "op": "match",
+                "hyp": "project",
+                "ref": "project",
+                "hypIndex": 5,
+                "refIndex": 5
+              },
+              {
+                "op": "match",
+                "hyp": "to",
+                "ref": "to",
+                "hypIndex": 6,
+                "refIndex": 6
+              },
+              {
+                "op": "match",
+                "hyp": "move",
+                "ref": "move",
+                "hypIndex": 7,
+                "refIndex": 7
+              },
+              {
+                "op": "match",
+                "hyp": "our",
+                "ref": "our",
+                "hypIndex": 8,
+                "refIndex": 8
+              },
+              {
+                "op": "match",
+                "hyp": "payment",
+                "ref": "payment",
+                "hypIndex": 9,
+                "refIndex": 9
+              },
+              {
+                "op": "match",
+                "hyp": "service",
+                "ref": "service",
+                "hypIndex": 10,
+                "refIndex": 10
+              },
+              {
+                "op": "match",
+                "hyp": "to",
+                "ref": "to",
+                "hypIndex": 11,
+                "refIndex": 11
+              },
+              {
+                "op": "match",
+                "hyp": "kubernetes",
+                "ref": "kubernetes",
+                "hypIndex": 12,
+                "refIndex": 12
+              },
+              {
+                "op": "match",
+                "hyp": "the",
+                "ref": "the",
+                "hypIndex": 13,
+                "refIndex": 13
+              },
+              {
+                "op": "match",
+                "hyp": "deadline",
+                "ref": "deadline",
+                "hypIndex": 14,
+                "refIndex": 14
+              },
+              {
+                "op": "match",
+                "hyp": "was",
+                "ref": "was",
+                "hypIndex": 15,
+                "refIndex": 15
+              },
+              {
+                "op": "match",
+                "hyp": "6",
+                "ref": "6",
+                "hypIndex": 16,
+                "refIndex": 16
+              },
+              {
+                "op": "match",
+                "hyp": "weeks",
+                "ref": "weeks",
+                "hypIndex": 17,
+                "refIndex": 17
+              },
+              {
+                "op": "match",
+                "hyp": "and",
+                "ref": "and",
+                "hypIndex": 18,
+                "refIndex": 18
+              },
+              {
+                "op": "match",
+                "hyp": "we",
+                "ref": "we",
+                "hypIndex": 19,
+                "refIndex": 19
+              },
+              {
+                "op": "match",
+                "hyp": "cut",
+                "ref": "cut",
+                "hypIndex": 20,
+                "refIndex": 20
+              },
+              {
+                "op": "match",
+                "hyp": "response",
+                "ref": "response",
+                "hypIndex": 21,
+                "refIndex": 21
+              },
+              {
+                "op": "match",
+                "hyp": "time",
+                "ref": "time",
+                "hypIndex": 22,
+                "refIndex": 22
+              },
+              {
+                "op": "match",
+                "hyp": "by",
+                "ref": "by",
+                "hypIndex": 23,
+                "refIndex": 23
+              },
+              {
+                "op": "match",
+                "hyp": "40",
+                "ref": "40",
+                "hypIndex": 24,
+                "refIndex": 24
+              },
+              {
+                "op": "match",
+                "hyp": "percent",
+                "ref": "percent",
+                "hypIndex": 25,
+                "refIndex": 25
+              },
+              {
+                "op": "match",
+                "hyp": "with",
+                "ref": "with",
+                "hypIndex": 26,
+                "refIndex": 26
+              },
+              {
+                "op": "match",
+                "hyp": "monitoring",
+                "ref": "monitoring",
+                "hypIndex": 27,
+                "refIndex": 27
+              },
+              {
+                "op": "match",
+                "hyp": "in",
+                "ref": "in",
+                "hypIndex": 28,
+                "refIndex": 28
+              },
+              {
+                "op": "sub",
+                "hyp": "grafina",
+                "ref": "grafana",
+                "hypIndex": 29,
+                "refIndex": 29
+              }
+            ]
+          },
+          "engine_b": {
+            "wer": 0.1,
+            "s": 2,
+            "d": 0,
+            "i": 1,
+            "n": 30,
+            "ops": [
+              {
+                "op": "match",
+                "hyp": "last",
+                "ref": "last",
+                "hypIndex": 0,
+                "refIndex": 0
+              },
+              {
+                "op": "match",
+                "hyp": "year",
+                "ref": "year",
+                "hypIndex": 1,
+                "refIndex": 1
+              },
+              {
+                "op": "match",
+                "hyp": "i",
+                "ref": "i",
+                "hypIndex": 2,
+                "refIndex": 2
+              },
+              {
+                "op": "match",
+                "hyp": "led",
+                "ref": "led",
+                "hypIndex": 3,
+                "refIndex": 3
+              },
+              {
+                "op": "match",
+                "hyp": "a",
+                "ref": "a",
+                "hypIndex": 4,
+                "refIndex": 4
+              },
+              {
+                "op": "match",
+                "hyp": "project",
+                "ref": "project",
+                "hypIndex": 5,
+                "refIndex": 5
+              },
+              {
+                "op": "match",
+                "hyp": "to",
+                "ref": "to",
+                "hypIndex": 6,
+                "refIndex": 6
+              },
+              {
+                "op": "match",
+                "hyp": "move",
+                "ref": "move",
+                "hypIndex": 7,
+                "refIndex": 7
+              },
+              {
+                "op": "match",
+                "hyp": "our",
+                "ref": "our",
+                "hypIndex": 8,
+                "refIndex": 8
+              },
+              {
+                "op": "match",
+                "hyp": "payment",
+                "ref": "payment",
+                "hypIndex": 9,
+                "refIndex": 9
+              },
+              {
+                "op": "match",
+                "hyp": "service",
+                "ref": "service",
+                "hypIndex": 10,
+                "refIndex": 10
+              },
+              {
+                "op": "match",
+                "hyp": "to",
+                "ref": "to",
+                "hypIndex": 11,
+                "refIndex": 11
+              },
+              {
+                "op": "ins",
+                "hyp": "kabir",
+                "hypIndex": 12
+              },
+              {
+                "op": "sub",
+                "hyp": "netts",
+                "ref": "kubernetes",
+                "hypIndex": 13,
+                "refIndex": 12
+              },
+              {
+                "op": "match",
+                "hyp": "the",
+                "ref": "the",
+                "hypIndex": 14,
+                "refIndex": 13
+              },
+              {
+                "op": "match",
+                "hyp": "deadline",
+                "ref": "deadline",
+                "hypIndex": 15,
+                "refIndex": 14
+              },
+              {
+                "op": "match",
+                "hyp": "was",
+                "ref": "was",
+                "hypIndex": 16,
+                "refIndex": 15
+              },
+              {
+                "op": "match",
+                "hyp": "6",
+                "ref": "6",
+                "hypIndex": 17,
+                "refIndex": 16
+              },
+              {
+                "op": "match",
+                "hyp": "weeks",
+                "ref": "weeks",
+                "hypIndex": 18,
+                "refIndex": 17
+              },
+              {
+                "op": "match",
+                "hyp": "and",
+                "ref": "and",
+                "hypIndex": 19,
+                "refIndex": 18
+              },
+              {
+                "op": "match",
+                "hyp": "we",
+                "ref": "we",
+                "hypIndex": 20,
+                "refIndex": 19
+              },
+              {
+                "op": "match",
+                "hyp": "cut",
+                "ref": "cut",
+                "hypIndex": 21,
+                "refIndex": 20
+              },
+              {
+                "op": "match",
+                "hyp": "response",
+                "ref": "response",
+                "hypIndex": 22,
+                "refIndex": 21
+              },
+              {
+                "op": "match",
+                "hyp": "time",
+                "ref": "time",
+                "hypIndex": 23,
+                "refIndex": 22
+              },
+              {
+                "op": "match",
+                "hyp": "by",
+                "ref": "by",
+                "hypIndex": 24,
+                "refIndex": 23
+              },
+              {
+                "op": "match",
+                "hyp": "40",
+                "ref": "40",
+                "hypIndex": 25,
+                "refIndex": 24
+              },
+              {
+                "op": "match",
+                "hyp": "percent",
+                "ref": "percent",
+                "hypIndex": 26,
+                "refIndex": 25
+              },
+              {
+                "op": "match",
+                "hyp": "with",
+                "ref": "with",
+                "hypIndex": 27,
+                "refIndex": 26
+              },
+              {
+                "op": "match",
+                "hyp": "monitoring",
+                "ref": "monitoring",
+                "hypIndex": 28,
+                "refIndex": 27
+              },
+              {
+                "op": "match",
+                "hyp": "in",
+                "ref": "in",
+                "hypIndex": 29,
+                "refIndex": 28
+              },
+              {
+                "op": "sub",
+                "hyp": "graphene",
+                "ref": "grafana",
+                "hypIndex": 30,
+                "refIndex": 29
+              }
+            ]
+          }
+        },
+        "runs": {
+          "true": [
+            {
+              "run": 1,
+              "seed": 11,
+              "total": 9,
+              "scores": {
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2,
+                "clarity": 2
+              },
+              "reason": "Answer is relevant, fairly structured, includes concrete numbers, and is clear."
+            },
+            {
+              "run": 2,
+              "seed": 22,
+              "total": 9,
+              "scores": {
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2,
+                "clarity": 2
+              },
+              "reason": "Answer addresses question, gives role and result with numbers, but brief structure."
+            },
+            {
+              "run": 3,
+              "seed": 33,
+              "total": 9,
+              "scores": {
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2,
+                "clarity": 2
+              },
+              "reason": "Answer addresses question, shows role and result, includes numbers, clear but brief structure."
+            }
+          ],
+          "heard": [
+            {
+              "run": 1,
+              "seed": 11,
+              "total": 9,
+              "scores": {
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2,
+                "clarity": 2
+              },
+              "reason": "Answer addresses question, shows role and result, includes numbers, but brief structure."
+            },
+            {
+              "run": 2,
+              "seed": 22,
+              "total": 9,
+              "scores": {
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2,
+                "clarity": 2
+              },
+              "reason": "Answers the question with role and result, shows some structure and numbers, clear despite minor vague term."
+            },
+            {
+              "run": 3,
+              "seed": 33,
+              "total": 9,
+              "scores": {
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2,
+                "clarity": 2
+              },
+              "reason": "Clear answer with role, challenge, result; modest structure, concrete numbers, understandable text."
+            }
+          ]
+        },
+        "tips": [
+          {
+            "id": "T1",
+            "id_ID": "Sebut istilah teknisnya secara lengkap sekali, lalu singkatannya.",
+            "en": "Say the full technical term once, then its abbreviation.",
+            "terms": [
+              "grafana",
+              "kubernetes"
+            ]
+          }
+        ],
+        "emailTemplate": {
+          "subject": "Request for a human review of my interview for the [Position] role",
+          "body": "Dear [Company] recruitment team,\n\nThank you for the opportunity to interview for the [Position] role on [Interview date].\n\nI would like to kindly ask whether a member of your team could review my recorded answers, or whether I could complete the interview in another format, such as a live conversation. When I tested a similar answer with two speech-to-text engines, one of them changed or missed about 10% of my words, including key terms such as \"kubernetes\", \"grafana\". Because a written transcript may not fully reflect what I said, a human review would help make sure my answers are assessed on their content.\n\nThank you for your time and consideration.\n\nKind regards,\n[Your name]"
+        },
+        "graderModel": "openai/gpt-oss-120b",
+        "runsPerVersion": 3,
+        "flags": [],
+        "mode": "normal",
+        "ruleVersions": {
+          "norm": "norm-v1",
+          "align": "align-v1",
+          "guard": "guard-v1",
+          "grader": "grader-v1",
+          "gap": "gap-v1",
+          "tips": "tips-v1",
+          "email": "email-v1"
+        }
+      }
+    },
+    {
+      "name": "read_report",
+      "status": 200,
+      "ms": 7884,
+      "body": {
+        "gap": 0,
+        "wer": {
+          "engine_a": 0.0333,
+          "engine_b": 0.1
+        },
+        "mode": "normal",
+        "runs": {
+          "true": [
+            {
+              "run": 1,
+              "seed": 11,
+              "total": 9,
+              "reason": "Answer is relevant, fairly structured, includes concrete numbers, and is clear.",
+              "scores": {
+                "clarity": 2,
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2
+              }
+            },
+            {
+              "run": 2,
+              "seed": 22,
+              "total": 9,
+              "reason": "Answer addresses question, gives role and result with numbers, but brief structure.",
+              "scores": {
+                "clarity": 2,
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2
+              }
+            },
+            {
+              "run": 3,
+              "seed": 33,
+              "total": 9,
+              "reason": "Answer addresses question, shows role and result, includes numbers, clear but brief structure.",
+              "scores": {
+                "clarity": 2,
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2
+              }
+            }
+          ],
+          "heard": [
+            {
+              "run": 1,
+              "seed": 11,
+              "total": 9,
+              "reason": "Answer addresses question, shows role and result, includes numbers, but brief structure.",
+              "scores": {
+                "clarity": 2,
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2
+              }
+            },
+            {
+              "run": 2,
+              "seed": 22,
+              "total": 9,
+              "reason": "Answers the question with role and result, shows some structure and numbers, clear despite minor vague term.",
+              "scores": {
+                "clarity": 2,
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2
+              }
+            },
+            {
+              "run": 3,
+              "seed": 33,
+              "total": 9,
+              "reason": "Clear answer with role, challenge, result; modest structure, concrete numbers, understandable text.",
+              "scores": {
+                "clarity": 2,
+                "relevance": 3,
+                "structure": 2,
+                "specificity": 2
+              }
+            }
+          ]
+        },
+        "tips": [
+          {
+            "en": "Say the full technical term once, then its abbreviation.",
+            "id": "T1",
+            "id_ID": "Sebut istilah teknisnya secara lengkap sekali, lalu singkatannya.",
+            "terms": [
+              "grafana",
+              "kubernetes"
+            ]
+          }
+        ],
+        "flags": [],
+        "range": {
+          "true": [
+            9,
+            9
+          ],
+          "heard": [
+            9,
+            9
+          ]
+        },
+        "median": {
+          "true": 9,
+          "heard": 9
+        },
+        "scores": {
+          "true": [
+            9,
+            9,
+            9
+          ],
+          "heard": [
+            9,
+            9,
+            9
+          ]
+        },
+        "status": "graded",
+        "verdict": "not_meaningful",
+        "attemptId": "3ea1949c-b6fd-4aa5-96f8-57adac3e30b6",
+        "alignments": {
+          "engine_a": {
+            "d": 0,
+            "i": 0,
+            "n": 30,
+            "s": 1,
+            "ops": [
+              {
+                "op": "match",
+                "hyp": "last",
+                "ref": "last",
+                "hypIndex": 0,
+                "refIndex": 0
+              },
+              {
+                "op": "match",
+                "hyp": "year",
+                "ref": "year",
+                "hypIndex": 1,
+                "refIndex": 1
+              },
+              {
+                "op": "match",
+                "hyp": "i",
+                "ref": "i",
+                "hypIndex": 2,
+                "refIndex": 2
+              },
+              {
+                "op": "match",
+                "hyp": "led",
+                "ref": "led",
+                "hypIndex": 3,
+                "refIndex": 3
+              },
+              {
+                "op": "match",
+                "hyp": "a",
+                "ref": "a",
+                "hypIndex": 4,
+                "refIndex": 4
+              },
+              {
+                "op": "match",
+                "hyp": "project",
+                "ref": "project",
+                "hypIndex": 5,
+                "refIndex": 5
+              },
+              {
+                "op": "match",
+                "hyp": "to",
+                "ref": "to",
+                "hypIndex": 6,
+                "refIndex": 6
+              },
+              {
+                "op": "match",
+                "hyp": "move",
+                "ref": "move",
+                "hypIndex": 7,
+                "refIndex": 7
+              },
+              {
+                "op": "match",
+                "hyp": "our",
+                "ref": "our",
+                "hypIndex": 8,
+                "refIndex": 8
+              },
+              {
+                "op": "match",
+                "hyp": "payment",
+                "ref": "payment",
+                "hypIndex": 9,
+                "refIndex": 9
+              },
+              {
+                "op": "match",
+                "hyp": "service",
+                "ref": "service",
+                "hypIndex": 10,
+                "refIndex": 10
+              },
+              {
+                "op": "match",
+                "hyp": "to",
+                "ref": "to",
+                "hypIndex": 11,
+                "refIndex": 11
+              },
+              {
+                "op": "match",
+                "hyp": "kubernetes",
+                "ref": "kubernetes",
+                "hypIndex": 12,
+                "refIndex": 12
+              },
+              {
+                "op": "match",
+                "hyp": "the",
+                "ref": "the",
+                "hypIndex": 13,
+                "refIndex": 13
+              },
+              {
+                "op": "match",
+                "hyp": "deadline",
+                "ref": "deadline",
+                "hypIndex": 14,
+                "refIndex": 14
+              },
+              {
+                "op": "match",
+                "hyp": "was",
+                "ref": "was",
+                "hypIndex": 15,
+                "refIndex": 15
+              },
+              {
+                "op": "match",
+                "hyp": "6",
+                "ref": "6",
+                "hypIndex": 16,
+                "refIndex": 16
+              },
+              {
+                "op": "match",
+                "hyp": "weeks",
+                "ref": "weeks",
+                "hypIndex": 17,
+                "refIndex": 17
+              },
+              {
+                "op": "match",
+                "hyp": "and",
+                "ref": "and",
+                "hypIndex": 18,
+                "refIndex": 18
+              },
+              {
+                "op": "match",
+                "hyp": "we",
+                "ref": "we",
+                "hypIndex": 19,
+                "refIndex": 19
+              },
+              {
+                "op": "match",
+                "hyp": "cut",
+                "ref": "cut",
+                "hypIndex": 20,
+                "refIndex": 20
+              },
+              {
+                "op": "match",
+                "hyp": "response",
+                "ref": "response",
+                "hypIndex": 21,
+                "refIndex": 21
+              },
+              {
+                "op": "match",
+                "hyp": "time",
+                "ref": "time",
+                "hypIndex": 22,
+                "refIndex": 22
+              },
+              {
+                "op": "match",
+                "hyp": "by",
+                "ref": "by",
+                "hypIndex": 23,
+                "refIndex": 23
+              },
+              {
+                "op": "match",
+                "hyp": "40",
+                "ref": "40",
+                "hypIndex": 24,
+                "refIndex": 24
+              },
+              {
+                "op": "match",
+                "hyp": "percent",
+                "ref": "percent",
+                "hypIndex": 25,
+                "refIndex": 25
+              },
+              {
+                "op": "match",
+                "hyp": "with",
+                "ref": "with",
+                "hypIndex": 26,
+                "refIndex": 26
+              },
+              {
+                "op": "match",
+                "hyp": "monitoring",
+                "ref": "monitoring",
+                "hypIndex": 27,
+                "refIndex": 27
+              },
+              {
+                "op": "match",
+                "hyp": "in",
+                "ref": "in",
+                "hypIndex": 28,
+                "refIndex": 28
+              },
+              {
+                "op": "sub",
+                "hyp": "grafina",
+                "ref": "grafana",
+                "hypIndex": 29,
+                "refIndex": 29
+              }
+            ],
+            "wer": 0.0333
+          },
+          "engine_b": {
+            "d": 0,
+            "i": 1,
+            "n": 30,
+            "s": 2,
+            "ops": [
+              {
+                "op": "match",
+                "hyp": "last",
+                "ref": "last",
+                "hypIndex": 0,
+                "refIndex": 0
+              },
+              {
+                "op": "match",
+                "hyp": "year",
+                "ref": "year",
+                "hypIndex": 1,
+                "refIndex": 1
+              },
+              {
+                "op": "match",
+                "hyp": "i",
+                "ref": "i",
+                "hypIndex": 2,
+                "refIndex": 2
+              },
+              {
+                "op": "match",
+                "hyp": "led",
+                "ref": "led",
+                "hypIndex": 3,
+                "refIndex": 3
+              },
+              {
+                "op": "match",
+                "hyp": "a",
+                "ref": "a",
+                "hypIndex": 4,
+                "refIndex": 4
+              },
+              {
+                "op": "match",
+                "hyp": "project",
+                "ref": "project",
+                "hypIndex": 5,
+                "refIndex": 5
+              },
+              {
+                "op": "match",
+                "hyp": "to",
+                "ref": "to",
+                "hypIndex": 6,
+                "refIndex": 6
+              },
+              {
+                "op": "match",
+                "hyp": "move",
+                "ref": "move",
+                "hypIndex": 7,
+                "refIndex": 7
+              },
+              {
+                "op": "match",
+                "hyp": "our",
+                "ref": "our",
+                "hypIndex": 8,
+                "refIndex": 8
+              },
+              {
+                "op": "match",
+                "hyp": "payment",
+                "ref": "payment",
+                "hypIndex": 9,
+                "refIndex": 9
+              },
+              {
+                "op": "match",
+                "hyp": "service",
+                "ref": "service",
+                "hypIndex": 10,
+                "refIndex": 10
+              },
+              {
+                "op": "match",
+                "hyp": "to",
+                "ref": "to",
+                "hypIndex": 11,
+                "refIndex": 11
+              },
+              {
+                "op": "ins",
+                "hyp": "kabir",
+                "hypIndex": 12
+              },
+              {
+                "op": "sub",
+                "hyp": "netts",
+                "ref": "kubernetes",
+                "hypIndex": 13,
+                "refIndex": 12
+              },
+              {
+                "op": "match",
+                "hyp": "the",
+                "ref": "the",
+                "hypIndex": 14,
+                "refIndex": 13
+              },
+              {
+                "op": "match",
+                "hyp": "deadline",
+                "ref": "deadline",
+                "hypIndex": 15,
+                "refIndex": 14
+              },
+              {
+                "op": "match",
+                "hyp": "was",
+                "ref": "was",
+                "hypIndex": 16,
+                "refIndex": 15
+              },
+              {
+                "op": "match",
+                "hyp": "6",
+                "ref": "6",
+                "hypIndex": 17,
+                "refIndex": 16
+              },
+              {
+                "op": "match",
+                "hyp": "weeks",
+                "ref": "weeks",
+                "hypIndex": 18,
+                "refIndex": 17
+              },
+              {
+                "op": "match",
+                "hyp": "and",
+                "ref": "and",
+                "hypIndex": 19,
+                "refIndex": 18
+              },
+              {
+                "op": "match",
+                "hyp": "we",
+                "ref": "we",
+                "hypIndex": 20,
+                "refIndex": 19
+              },
+              {
+                "op": "match",
+                "hyp": "cut",
+                "ref": "cut",
+                "hypIndex": 21,
+                "refIndex": 20
+              },
+              {
+                "op": "match",
+                "hyp": "response",
+                "ref": "response",
+                "hypIndex": 22,
+                "refIndex": 21
+              },
+              {
+                "op": "match",
+                "hyp": "time",
+                "ref": "time",
+                "hypIndex": 23,
+                "refIndex": 22
+              },
+              {
+                "op": "match",
+                "hyp": "by",
+                "ref": "by",
+                "hypIndex": 24,
+                "refIndex": 23
+              },
+              {
+                "op": "match",
+                "hyp": "40",
+                "ref": "40",
+                "hypIndex": 25,
+                "refIndex": 24
+              },
+              {
+                "op": "match",
+                "hyp": "percent",
+                "ref": "percent",
+                "hypIndex": 26,
+                "refIndex": 25
+              },
+              {
+                "op": "match",
+                "hyp": "with",
+                "ref": "with",
+                "hypIndex": 27,
+                "refIndex": 26
+              },
+              {
+                "op": "match",
+                "hyp": "monitoring",
+                "ref": "monitoring",
+                "hypIndex": 28,
+                "refIndex": 27
+              },
+              {
+                "op": "match",
+                "hyp": "in",
+                "ref": "in",
+                "hypIndex": 29,
+                "refIndex": 28
+              },
+              {
+                "op": "sub",
+                "hyp": "graphene",
+                "ref": "grafana",
+                "hypIndex": 30,
+                "refIndex": 29
+              }
+            ],
+            "wer": 0.1
+          }
+        },
+        "questionId": "q2",
+        "graderModel": "openai/gpt-oss-120b",
+        "heardSource": "engine_b",
+        "missedTerms": [
+          {
+            "kind": "term",
+            "term": "grafana",
+            "source": "engine_a",
+            "heardAs": "grafina"
+          },
+          {
+            "kind": "term",
+            "term": "kubernetes",
+            "source": "engine_b",
+            "heardAs": "kabir netts"
+          },
+          {
+            "kind": "term",
+            "term": "grafana",
+            "source": "engine_b",
+            "heardAs": "graphene"
+          }
+        ],
+        "audioSeconds": 11.75,
+        "ruleVersions": {
+          "gap": "gap-v1",
+          "norm": "norm-v1",
+          "tips": "tips-v1",
+          "align": "align-v1",
+          "email": "email-v1",
+          "guard": "guard-v1",
+          "grader": "grader-v1"
+        },
+        "emailTemplate": {
+          "body": "Dear [Company] recruitment team,\n\nThank you for the opportunity to interview for the [Position] role on [Interview date].\n\nI would like to kindly ask whether a member of your team could review my recorded answers, or whether I could complete the interview in another format, such as a live conversation. When I tested a similar answer with two speech-to-text engines, one of them changed or missed about 10% of my words, including key terms such as \"kubernetes\", \"grafana\". Because a written transcript may not fully reflect what I said, a human review would help make sure my answers are assessed on their content.\n\nThank you for your time and consideration.\n\nKind regards,\n[Your name]",
+          "subject": "Request for a human review of my interview for the [Position] role"
+        },
+        "runsPerVersion": 3
+      }
+    },
+    {
+      "name": "delete_session",
+      "status": 204,
+      "ms": 8170
+    }
+  ]
+}
