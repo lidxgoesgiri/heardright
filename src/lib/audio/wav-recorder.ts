@@ -116,7 +116,7 @@ const audioContextCtor = (): typeof AudioContext | undefined =>
     ? undefined
     : window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 
-/** Fast metadata duration probe so overlong/short compressed files fail before full PCM decode into RAM (B13). */
+/** Fast metadata duration probe so far-too-long compressed files fail before a full PCM decode into RAM (B13). */
 function probeAudioDuration(file: File): Promise<number | null> {
   if (typeof document === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) {
     return Promise.resolve(null);
@@ -158,11 +158,10 @@ export class AudioFileError extends Error {
 /** Decodes a picked audio file (any format the browser plays) into the same 16 kHz mono WAV a live take produces. */
 export async function decodeAudioFileToWav(file: File): Promise<RecordingResult> {
   if (file.size > MAX_UPLOAD_FILE_BYTES) throw new AudioFileError("audio_too_large");
+  // Metadata length is only an estimate (a VBR MP3 without a header can be far off), so it only stops files far
+  // too long to decode safely; the exact 5-120 s check below runs on the decoded audio.
   const probedDuration = await probeAudioDuration(file);
-  if (probedDuration !== null) {
-    if (probedDuration < MIN_RECORD_SEC) throw new AudioFileError("audio_too_short");
-    if (probedDuration > MAX_RECORD_SEC) throw new AudioFileError("audio_too_long");
-  }
+  if (probedDuration !== null && probedDuration > MAX_RECORD_SEC * 2) throw new AudioFileError("audio_too_long");
   const AudioCtx = audioContextCtor();
   if (!AudioCtx) throw new AudioFileError("file_decode_failed");
   const ctx = new AudioCtx();

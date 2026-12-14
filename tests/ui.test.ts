@@ -297,3 +297,40 @@ describe("Design token & motion hygiene", () => {
     }
   });
 });
+
+describe("Uploaded audio length check", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // A fake <audio> element whose metadata reports the given (estimated) duration.
+  const withEstimatedDuration = (duration: number) => {
+    vi.stubGlobal("window", { setTimeout, clearTimeout });
+    vi.stubGlobal("document", {
+      createElement: () => {
+        const audio: { duration: number; onloadedmetadata?: (() => void) | null } = { duration };
+        Object.defineProperty(audio, "src", {
+          set(value: string) {
+            if (value) queueMicrotask(() => audio.onloadedmetadata?.());
+          },
+        });
+        return audio;
+      },
+    });
+  };
+  const upload = () => decodeAudioFileToWav(new File([new Uint8Array(64)], "answer.mp3", { type: "audio/mpeg" }));
+
+  it("still decodes a file whose estimated length is only a little over 2 minutes", async () => {
+    withEstimatedDuration(130);
+    // No AudioContext in this test, so reaching the decoder shows up as file_decode_failed.
+    await expect(upload()).rejects.toMatchObject({ code: "file_decode_failed" });
+  });
+
+  it("leaves short files to the exact check after decoding", async () => {
+    withEstimatedDuration(3);
+    await expect(upload()).rejects.toMatchObject({ code: "file_decode_failed" });
+  });
+
+  it("refuses a file far over the limit before decoding it", async () => {
+    withEstimatedDuration(600);
+    await expect(upload()).rejects.toMatchObject({ code: "audio_too_long" });
+  });
+});

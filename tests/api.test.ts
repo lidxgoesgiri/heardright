@@ -18,7 +18,7 @@ import { GET as questions } from "@/app/api/questions/route";
 import { DELETE as deleteSession, PATCH as patchSession } from "@/app/api/sessions/[id]/route";
 import { POST as createSession } from "@/app/api/sessions/route";
 import { db } from "@/lib/db";
-import { resetBreakers } from "@/lib/providers/call";
+import { callProvider, ProviderError, resetBreakers } from "@/lib/providers/call";
 import { resetGraderHeadroom } from "@/lib/quota";
 import {
   attemptCreatedSchema,
@@ -560,5 +560,37 @@ describe("GET /api/attempts", () => {
     expect(body.attempts[0]).toMatchObject({ questionId: "q2", status: "transcribed", parentAttemptId: null });
     expect(body.attempts[0].verdict).toBeUndefined();
     expect(body.attempts[1]).toMatchObject({ status: "graded", verdict: "meaningful", gap: 2 });
+  });
+});
+
+describe("provider retries", () => {
+  it("reports a rate limit, not an outage, when the retry after a 429 runs out of time", async () => {
+    const ctrl = new AbortController();
+    let calls = 0;
+    const send = (signal: AbortSignal) => {
+      calls++;
+      if (calls === 1) return Promise.resolve(new Response("{}", { status: 429, headers: { "retry-after": "0.1" } }));
+      return new Promise<Response>((_, reject) =>
+        signal.addEventListener("abort", () => reject(new DOMException("The operation was aborted", "AbortError"))),
+      );
+    };
+    setTimeout(() => ctrl.abort(), 1400);
+    const err = await callProvider("test_grader", send, ctrl.signal).catch((e: unknown) => e);
+    expect(calls).toBe(2);
+    expect(err).toBeInstanceOf(ProviderError);
+    expect((err as ProviderError).status).toBe(429);
+  });
+
+  it("retries a 5xx quickly even when the response carries a token-refill header", async () => {
+    let calls = 0;
+    const send = () =>
+      Promise.resolve(
+        ++calls === 1
+          ? new Response("{}", { status: 500, headers: { "x-ratelimit-reset-tokens": "7.5s" } })
+          : new Response("{}", { status: 200 }),
+      );
+    const res = await callProvider("test_engine", send, new AbortController().signal);
+    expect(res.status).toBe(200);
+    expect(calls).toBe(2);
   });
 });

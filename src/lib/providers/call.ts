@@ -61,6 +61,7 @@ export async function callProvider(
   const maxRetryWaitSec = options.maxRetryWaitSec ?? 3;
   const maxRetries = options.maxRetries ?? 1;
 
+  let previous: { status: number | null; retryAfter?: number } = { status: null };
   for (let attempt = 0; ; attempt++) {
     const started = Date.now();
     let res: Response | null = null;
@@ -75,27 +76,35 @@ export async function callProvider(
       return res;
     }
 
+    // A retry cut off by the caller's deadline right after a 429 is still a rate limit: reporting it as one
+    // lets the grader switch models instead of showing an outage.
+    const carried = !res && signal.aborted && previous.status === 429;
+    const status = res?.status ?? (carried ? 429 : null);
     const reason = signal.aborted ? "timeout" : res ? `http_${res.status}` : "network_error";
     const retryAfterHeader = Number(res?.headers.get("retry-after"));
-    const resetTokensSec = parseDurationSec(res?.headers.get("x-ratelimit-reset-tokens") ?? null);
-    const retryAfter =
-      Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
+    // The token-refill header only describes rate limits; 5xx and network errors keep the short pause.
+    const resetTokensSec =
+      status === 429 ? parseDurationSec(res?.headers.get("x-ratelimit-reset-tokens") ?? null) : undefined;
+    const retryAfter = carried
+      ? previous.retryAfter
+      : Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
         ? retryAfterHeader
         : resetTokensSec !== undefined && resetTokensSec > 0
           ? Math.ceil(resetTokensSec)
           : undefined;
     await res?.body?.cancel().catch(() => {});
-    log("warn", "provider_call", { provider, status: res?.status ?? null, reason, latency_ms: Date.now() - started });
+    log("warn", "provider_call", { provider, status, reason, latency_ms: Date.now() - started });
 
-    const retryable = !res || res.status === 429 || res.status >= 500;
+    const retryable = status === null || status === 429 || status >= 500;
     if (retryable && attempt < maxRetries && !signal.aborted && (retryAfter ?? 0) <= maxRetryWaitSec) {
+      previous = { status, retryAfter };
       await sleep(250 + Math.random() * 750 + (retryAfter ?? 0) * 1000, signal);
       if (!signal.aborted) continue;
     }
     // A short TPM rate-limit refill window is not a dead provider; headroom tracking handles cooldown instead of a 2-min breaker.
-    const shortRateLimit = res?.status === 429 && retryAfter !== undefined && retryAfter <= 25;
+    const shortRateLimit = status === 429 && retryAfter !== undefined && retryAfter <= 25;
     if (retryable && !shortRateLimit) recordOutcome(provider, false);
-    throw new ProviderError(provider, res?.status ?? null, signal.aborted ? "timeout" : reason, retryAfter);
+    throw new ProviderError(provider, status, signal.aborted ? "timeout" : reason, retryAfter);
   }
 }
 
