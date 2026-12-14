@@ -235,10 +235,10 @@ export const en = {
     gradingSeed: "Seed",
   },
   report: {
-    sampleBadge: "Sample, illustrative data",
+    sampleBadge: "Sample, synthetic voice",
     sampleCta: "Record your own",
     sampleNotice:
-      "Illustrative sample built with the same scoring rules as a live report. No daily quota was used.",
+      "Measured sample: a scripted answer read by a synthetic voice, scored with the same rules as a live report. No daily quota was used.",
     verdictMeaningfulTitle: "Meaningful score loss from mishearings",
     verdictMeaningfulDesc:
       "What you said scored higher than what the machine heard across every run, with non-overlapping score ranges and a median gap of at least 1 point.",
