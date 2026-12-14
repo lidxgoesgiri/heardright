@@ -1,0 +1,212 @@
+{
+  "day": "2026-12-14",
+  "set": "mid",
+  "note": "Synthetic voices (Windows SAPI: Microsoft David, Microsoft Zira), shorter mid-quality scripted answers that lean on technical terms and names. Not team or user recordings; audio and scripts are kept out of the repository.",
+  "rules": {
+    "grader": "openai/gpt-oss-120b",
+    "temperature": 0.3,
+    "seeds": [
+      11,
+      22,
+      33
+    ],
+    "maxTotal": 10,
+    "gap": "gap-v1"
+  },
+  "summary": {
+    "samples": 6,
+    "medianWer": {
+      "engine_a": 0.0233,
+      "engine_b": 0.0915
+    },
+    "verdicts": {
+      "not_meaningful": 4,
+      "reversed": 1,
+      "meaningful": 1
+    },
+    "guardFalseFlags": 0
+  },
+  "samples": [
+    {
+      "id": "m1-kafka-lag",
+      "questionId": "q2",
+      "durationSec": 15.7,
+      "wer": {
+        "engine_a": 0.0465,
+        "engine_b": 0.1395
+      },
+      "missedTerms": {
+        "engine_a": 2,
+        "engine_b": 2
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        8,
+        8,
+        8
+      ],
+      "heardTotals": [
+        8,
+        8,
+        8
+      ],
+      "gap": 0,
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "m2-memory-leak",
+      "questionId": "q5",
+      "durationSec": 15.01,
+      "wer": {
+        "engine_a": 0.0789,
+        "engine_b": 0.1579
+      },
+      "missedTerms": {
+        "engine_a": 2,
+        "engine_b": 2
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        10,
+        8,
+        8
+      ],
+      "heardTotals": [
+        10,
+        8,
+        9
+      ],
+      "gap": -1,
+      "verdict": "reversed"
+    },
+    {
+      "id": "m3-terraform-mistake",
+      "questionId": "q4",
+      "durationSec": 17.11,
+      "wer": {
+        "engine_a": 0,
+        "engine_b": 0.0408
+      },
+      "missedTerms": {
+        "engine_a": 0,
+        "engine_b": 1
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        10,
+        10,
+        10
+      ],
+      "heardTotals": [
+        9,
+        9,
+        9
+      ],
+      "gap": 1,
+      "verdict": "meaningful"
+    },
+    {
+      "id": "m4-database-disagreement",
+      "questionId": "q3",
+      "durationSec": 19.12,
+      "wer": {
+        "engine_a": 0,
+        "engine_b": 0.0213
+      },
+      "missedTerms": {
+        "engine_a": 0,
+        "engine_b": 1
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        10,
+        10,
+        10
+      ],
+      "heardTotals": [
+        9,
+        10,
+        9
+      ],
+      "gap": 1,
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "m5-translation-initiative",
+      "questionId": "q6",
+      "durationSec": 16.895,
+      "wer": {
+        "engine_a": 0.0476,
+        "engine_b": 0.1429
+      },
+      "missedTerms": {
+        "engine_a": 1,
+        "engine_b": 3
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        8,
+        8,
+        9
+      ],
+      "heardTotals": [
+        9,
+        8,
+        8
+      ],
+      "gap": 0,
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "m6-two-deadlines",
+      "questionId": "q7",
+      "durationSec": 16.735,
+      "wer": {
+        "engine_a": 0,
+        "engine_b": 0.0435
+      },
+      "missedTerms": {
+        "engine_a": 0,
+        "engine_b": 0
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        10,
+        10,
+        9
+      ],
+      "heardTotals": [
+        9,
+        10,
+        9
+      ],
+      "gap": 1,
+      "verdict": "not_meaningful"
+    }
+  ],
+  "consistency": []
+}
