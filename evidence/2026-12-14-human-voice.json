@@ -1,0 +1,337 @@
+{
+  "capturedAt": "2026-12-14T19:35:59.546Z",
+  "base": "https://heardright.vercel.app",
+  "note": "Real human voice: the builder reading an English-class vlog about hobbies, recorded as a WhatsApp voice note (AAC, 48 kHz stereo) and converted to 16 kHz mono WAV. Not an interview answer: it went in under q1, the closest question, so relevance scored 0 in every run. The first 13.55 s (name and class code) were cut before upload, and the rest was split at a pause into two parts under the 120 s limit. The speaker confirmed that Engine A text is what they said; that text was the correction.",
+  "audio": {
+    "source": "WhatsApp voice note, 209.6 s",
+    "parts": [
+      {
+        "part": 1,
+        "fromSec": 13.55,
+        "toSec": 107.5
+      },
+      {
+        "part": 2,
+        "fromSec": 107.5,
+        "toSec": 209.62
+      }
+    ]
+  },
+  "questionId": "q1",
+  "reset": "one new session for both segments, deleted after",
+  "session": {
+    "create": 201,
+    "delete": 204
+  },
+  "segments": [
+    {
+      "segment": 1,
+      "audioSeconds": 93.95,
+      "createStatus": 201,
+      "createMs": 14835,
+      "steps": [
+        {
+          "name": "correction",
+          "status": 200,
+          "ms": 1802
+        },
+        {
+          "name": "grade",
+          "status": 200,
+          "ms": 2383
+        },
+        {
+          "name": "read_report",
+          "status": 200,
+          "ms": 270
+        }
+      ],
+      "saidText": "Today I would like to talk about my hobbies. In my free time, I have three main hobbies that I really enjoy. Traveling, playing online games, and cooking. Let me tell you about them one by one. The first hobby is traveling. The reason why I love traveling is because it makes me very happy and it's always fun. Traveling helps me refresh my mind after busy week of studying on campus. When I travel, I can visit new places, see beautiful views, and try delicious local food. It gives me a new experience and good memories that I will always remember. My second hobby is playing online games. The reason why I love playing online games is also because it makes me happy, excited, and relaxed. Usually, I play games with my friends in the evening after finishing my college test. Through online games, I can make new friends, talk with other players, and share gaming experience. We help each other in the game, communicate together and celebrate when our team wins.",
+      "transcripts": {
+        "engine_a": "Today I would like to talk about my hobbies. In my free time, I have 3 main hobbies that I really enjoy. Traveling, playing online games, and cooking. Let me tell you about them one by one. The first hobby is traveling. The reason why I love traveling is because it makes me very happy and it's always fun. Traveling helps me refresh my mind after busy week of studying on campus. When I travel, I can visit new places, see beautiful views, and try delicious local food. It gives me a new experience and good memories that I will always remember. My second hobby is playing online games. The reason why I love playing online games is also because it makes me happy, excited, and relaxed. Usually, I play games with my friends in the evening after finishing my college test. Through online games, I can make new friends, talk with other players, and share gaming experience. We help each other in the game, communicate together and celebrate when our team wins.",
+        "engine_b": "Today, I would like to talk about my hobbies. In my free time, I have three main hobbies that I really enjoy. Traveling, playing online games, and cooking. Let me tell you about them one by one. The first hobby is traveling. The reason why I love traveling is because it makes gembira dan itu selalu fun. Menurutnya membuat saya menurutkan saya selepas berbicara di kampus. Mereka menurut saya, saya tidak bisa menunjukkan new place, melalui beberapa menurutnya dan menar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar luar game online adalah juga karena itu membuat saya gembira, terbaik dan melakukannya. Meskipun, saya melakukannya dengan kawan-kawan saya dalam kelihatan selepas kawan-kawan meikolet saya. Gak melakukannya, saya dapat melakukannya dengan kawan-kawan yang lain, dan melakukannya dengan kawan-kawan yang lain. Kita mempunyai other in the game. Komunikannya bersama dan berjumpa pada tim saya."
+      },
+      "latencyMs": {
+        "engine_a": 738,
+        "engine_b": 12136
+      },
+      "guard": {
+        "reasons": [],
+        "editRatio": 0,
+        "maxInsertRun": 0,
+        "lengthChange": 0
+      },
+      "wer": {
+        "engine_a": 0,
+        "engine_b": 1.6552
+      },
+      "heardSource": "engine_b",
+      "missedTerms": [
+        {
+          "kind": "term",
+          "term": "experience",
+          "source": "engine_b",
+          "heardAs": "luar"
+        }
+      ],
+      "scores": {
+        "true": [
+          4,
+          2,
+          2
+        ],
+        "heard": [
+          1,
+          1,
+          0
+        ]
+      },
+      "median": {
+        "true": 2,
+        "heard": 1
+      },
+      "gap": 1,
+      "verdict": "meaningful",
+      "runs": {
+        "true": [
+          {
+            "seed": 11,
+            "total": 4,
+            "scores": {
+              "clarity": 2,
+              "relevance": 0,
+              "structure": 1,
+              "specificity": 1
+            },
+            "reason": "Answer discusses hobbies, not experience or role goals; loosely organized list; gives some detail but no work evidence; text is clear."
+          },
+          {
+            "seed": 22,
+            "total": 2,
+            "scores": {
+              "clarity": 2,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role goals; lacks relevance and structure, no concrete work examples."
+          },
+          {
+            "seed": 33,
+            "total": 2,
+            "scores": {
+              "clarity": 2,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not experience or role goals; lacks relevance, structure, and concrete work details, though text is clear."
+          }
+        ],
+        "heard": [
+          {
+            "seed": 11,
+            "total": 1,
+            "scores": {
+              "clarity": 1,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role goals; lacks structure, specifics, and is mostly unclear."
+          },
+          {
+            "seed": 22,
+            "total": 1,
+            "scores": {
+              "clarity": 1,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role goals; lacks structure, specifics, and is mostly unclear."
+          },
+          {
+            "seed": 33,
+            "total": 0,
+            "scores": {
+              "clarity": 0,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not the question; lacks organized format, no concrete details, and is largely incoherent."
+          }
+        ]
+      },
+      "tips": [
+        "T1",
+        "T5"
+      ],
+      "graderModel": "openai/gpt-oss-120b",
+      "runsPerVersion": 3,
+      "flags": [],
+      "mode": "normal",
+      "ruleVersions": {
+        "gap": "gap-v1",
+        "norm": "norm-v1",
+        "tips": "tips-v1",
+        "align": "align-v1",
+        "email": "email-v2",
+        "guard": "guard-v1",
+        "grader": "grader-v1"
+      }
+    },
+    {
+      "segment": 2,
+      "audioSeconds": 102.12,
+      "createStatus": 201,
+      "createMs": 26458,
+      "steps": [
+        {
+          "name": "correction",
+          "status": 200,
+          "ms": 678
+        },
+        {
+          "name": "grade",
+          "status": 200,
+          "ms": 1360
+        },
+        {
+          "name": "read_report",
+          "status": 200,
+          "ms": 170
+        }
+      ],
+      "saidText": "And my last hobby is cooking. I started cooking because I live far away from home and my family for my college studies. In the beginning, I had to prepare my own daily meals. But step by step it slowly became a real hobby that I truly enjoy. I like watching simple cooking videos on the internet and trying a new food recipe. Whenever I cook simple meals like fried rice or chicken dishes, I feel very proud and happy because I can taste my own cooking. Cooking helps me become more independent and creative every single day. In conclusion, these three hobbies, traveling, playing online games, and cooking, bring a lot of happiness and positive energy into my life. They help me balance my time between studying, relaxing, and learning practical life skills. Thank you very much for watching my videos vlog today. I hope you have a good day and see you next time. Bye bye.",
+      "transcripts": {
+        "engine_a": "And my last hobby is cooking. I started cooking because I live far away from home and my family for my college studies. In the beginning, I had to prepare my own daily meals. But step by step it slowly became a real hobby that I truly enjoy. I like watching simple cooking videos on the internet and trying a new food recipe. Whenever I cook simple meals like fried rice or chicken dishes, I feel very proud and happy because I can taste my own cooking. Cooking helps me become more independent and creative every single day. In conclusion, these 3 hobbies, traveling, playing online games, and cooking, bring a lot of happiness and positive energy into my life. They help me balance my time between studying, relaxing, and learning practical life skills. thank you very much for watching my videos vlog today I hope you have a good day and see you next time bye bye"
+      },
+      "latencyMs": {
+        "engine_a": 907
+      },
+      "guard": {
+        "reasons": [],
+        "editRatio": 0,
+        "maxInsertRun": 0,
+        "lengthChange": 0
+      },
+      "wer": {
+        "engine_a": 0
+      },
+      "heardSource": "engine_a",
+      "missedTerms": [],
+      "scores": {
+        "true": [
+          1,
+          2,
+          2
+        ],
+        "heard": [
+          1,
+          2,
+          2
+        ]
+      },
+      "median": {
+        "true": 2,
+        "heard": 2
+      },
+      "gap": 0,
+      "verdict": "not_meaningful",
+      "runs": {
+        "true": [
+          {
+            "seed": 11,
+            "total": 1,
+            "scores": {
+              "clarity": 1,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role goals; lacks organized STAR format and concrete details; somewhat clear but off-topic."
+          },
+          {
+            "seed": 22,
+            "total": 2,
+            "scores": {
+              "clarity": 2,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role expectations; lacks organized STAR format and concrete work examples."
+          },
+          {
+            "seed": 33,
+            "total": 2,
+            "scores": {
+              "clarity": 2,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role goals; lacks organized STAR format and concrete details."
+          }
+        ],
+        "heard": [
+          {
+            "seed": 11,
+            "total": 1,
+            "scores": {
+              "clarity": 1,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role goals; lacks organized STAR format and concrete details; somewhat clear but off-topic."
+          },
+          {
+            "seed": 22,
+            "total": 2,
+            "scores": {
+              "clarity": 2,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role expectations; lacks organized STAR format and concrete work examples."
+          },
+          {
+            "seed": 33,
+            "total": 2,
+            "scores": {
+              "clarity": 2,
+              "relevance": 0,
+              "structure": 0,
+              "specificity": 0
+            },
+            "reason": "Answer discusses hobbies, not background or role goals; lacks organized STAR format and concrete details."
+          }
+        ]
+      },
+      "tips": [
+        "T6"
+      ],
+      "graderModel": "openai/gpt-oss-120b",
+      "runsPerVersion": 3,
+      "flags": [
+        "engine_b_failed",
+        "degraded",
+        "heard_matches_corrected"
+      ],
+      "mode": "normal",
+      "ruleVersions": {
+        "gap": "gap-v1",
+        "norm": "norm-v1",
+        "tips": "tips-v1",
+        "align": "align-v1",
+        "email": "email-v2",
+        "guard": "guard-v1",
+        "grader": "grader-v1"
+      }
+    }
+  ]
+}

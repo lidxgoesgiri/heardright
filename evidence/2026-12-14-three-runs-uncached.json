@@ -1,0 +1,157 @@
+{
+  "capturedAt": "2026-12-14T20:00:34.969Z",
+  "base": "https://heardright.vercel.app",
+  "note": "Three answers the app grader cache had never seen (the golden runner graded them through Groq directly, not through the app), sent back to back with no spacing. Run 1 graded on gpt-oss-120b; runs 2 and 3 returned 429 rate_limited 1228 ms and 204 ms into the grade step.",
+  "samples": [
+    "g1-kubernetes-migration",
+    "g2-churn-model",
+    "g5-three-deadlines"
+  ],
+  "voice": "synthetic (Windows SAPI)",
+  "reset": "new session per run, deleted after",
+  "spacingSec": 0,
+  "build": "main 2e38c3f (includes the PR #7 retry and fallback)",
+  "runs": [
+    {
+      "run": 1,
+      "sample": "g1-kubernetes-migration",
+      "questionId": "q2",
+      "ok": true,
+      "totalMs": 12259,
+      "steps": [
+        {
+          "name": "create_session",
+          "status": 201,
+          "ms": 676
+        },
+        {
+          "name": "create_attempt",
+          "status": 201,
+          "ms": 7515
+        },
+        {
+          "name": "correction",
+          "status": 200,
+          "ms": 8458
+        },
+        {
+          "name": "grade",
+          "status": 200,
+          "ms": 11581
+        },
+        {
+          "name": "read_report",
+          "status": 200,
+          "ms": 12057
+        },
+        {
+          "name": "delete_session",
+          "status": 204,
+          "ms": 12259
+        }
+      ],
+      "wer": {
+        "engine_a": 0.0316,
+        "engine_b": 0.1158
+      },
+      "scores": {
+        "true": [
+          10,
+          10,
+          10
+        ],
+        "heard": [
+          10,
+          10,
+          10
+        ]
+      },
+      "gap": 0,
+      "verdict": "not_meaningful",
+      "graderModel": "openai/gpt-oss-120b",
+      "heardSource": "engine_b",
+      "missedTerms": 1,
+      "flags": []
+    },
+    {
+      "run": 2,
+      "sample": "g2-churn-model",
+      "questionId": "q5",
+      "ok": false,
+      "totalMs": 7472,
+      "steps": [
+        {
+          "name": "create_session",
+          "status": 201,
+          "ms": 202
+        },
+        {
+          "name": "create_attempt",
+          "status": 201,
+          "ms": 5019
+        },
+        {
+          "name": "correction",
+          "status": 200,
+          "ms": 5632
+        },
+        {
+          "name": "grade",
+          "status": 429,
+          "ms": 6860,
+          "error": "rate_limited"
+        },
+        {
+          "name": "read_report",
+          "status": 200,
+          "ms": 7166
+        },
+        {
+          "name": "delete_session",
+          "status": 204,
+          "ms": 7472
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "sample": "g5-three-deadlines",
+      "questionId": "q7",
+      "ok": false,
+      "totalMs": 6051,
+      "steps": [
+        {
+          "name": "create_session",
+          "status": 201,
+          "ms": 134
+        },
+        {
+          "name": "create_attempt",
+          "status": 201,
+          "ms": 4706
+        },
+        {
+          "name": "correction",
+          "status": 200,
+          "ms": 5321
+        },
+        {
+          "name": "grade",
+          "status": 429,
+          "ms": 5525,
+          "error": "rate_limited"
+        },
+        {
+          "name": "read_report",
+          "status": 200,
+          "ms": 5833
+        },
+        {
+          "name": "delete_session",
+          "status": 204,
+          "ms": 6051
+        }
+      ]
+    }
+  ]
+}

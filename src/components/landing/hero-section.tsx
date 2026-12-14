@@ -258,7 +258,7 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
           <span className="text-xs text-ink-muted">{t.landing.heroSourceNote}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div
               className="flex items-center gap-2 transition-opacity duration-[240ms]"
               style={{ opacity: showScoreChip ? 1 : 0 }}

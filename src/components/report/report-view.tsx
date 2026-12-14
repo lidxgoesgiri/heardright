@@ -137,7 +137,7 @@ export function ReportView({
       <div className="grid items-start gap-6 lg:grid-cols-12">
         <section
           aria-labelledby="dotplot-heading"
-          className="rounded-[12px] border border-border-subtle bg-surface p-6 lg:col-span-7"
+          className="min-w-0 rounded-[12px] border border-border-subtle bg-surface p-6 lg:col-span-7"
         >
           <h3 id="dotplot-heading" className="text-title text-ink">
             {t.report.dotPlotTitle}
@@ -158,7 +158,7 @@ export function ReportView({
 
         <section
           aria-labelledby="wer-heading"
-          className="rounded-[12px] border border-border-subtle bg-surface p-6 lg:col-span-5"
+          className="min-w-0 rounded-[12px] border border-border-subtle bg-surface p-6 lg:col-span-5"
         >
           <h3 id="wer-heading" className="text-title text-ink">
             {t.report.werTitle}
