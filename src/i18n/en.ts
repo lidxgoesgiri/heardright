@@ -41,11 +41,11 @@ export const en = {
       "Last year I moved our payment service from a single server to Kubernetes and set up Grafana monitoring.",
     heroHeardSnippet:
       "Last year I moved our payment service from a single server to Kabir Netts and set up griffin a monitoring.",
-    heroSourceNote: "From our Dec 13 live Engine B test (synthetic voice)",
+    heroSourceNote: "Sample sentence. “Kabir Netts” comes from our Dec 13 Engine B test (synthetic voice).",
     s2Title: "Two listeners, one answer.",
     s2Body:
       "Two different engines transcribe the same recording. They do not fail on the same words.",
-    s2Label: "From our engine test (synthetic voice)",
+    s2Label: "Sample sentence, same WER rules",
     s2WerLabel: "Word error rate",
     s2Step1: "Opening context",
     s2Step2: "Technical term misheard",
@@ -199,6 +199,8 @@ export const en = {
     engineAHeard: "Engine A heard:",
     useAltWord: "Use this word",
     editorLabel: "Your corrected transcript (what you actually said)",
+    charCount: "{count} / {max} characters",
+    charCountOver: "{count} / {max} characters. Shorten the text to check it.",
     changeMeterLabel: "Estimated change from shown transcript",
     changeMeterSafe: "Within normal correction range (≤ 35%).",
     changeMeterCaution: "Over 35% changed — we may ask you to confirm you really said this.",

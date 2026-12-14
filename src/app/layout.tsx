@@ -56,8 +56,8 @@ export const viewport: Viewport = {
   ],
 };
 
-// Synchronizes stored theme class before first paint to prevent theme flash.
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('hr.theme');if(t==='dark'){document.documentElement.classList.add('dark');}else if(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+// Applies a stored dark theme before first paint. The default is light, whatever the OS setting.
+const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem('hr.theme')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (

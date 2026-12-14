@@ -11,6 +11,8 @@ import { ScoreDotPlot } from "@/components/report/score-dot-plot";
 import { DataSheet } from "@/components/data-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { align, werStats } from "@/lib/text/align";
+import { normalize } from "@/lib/text/normalize";
 
 const S2_ENGINE_A = [
   { w: "Last", err: false },
@@ -49,6 +51,17 @@ const S2_ENGINE_B = [
   { w: "by", err: false },
   { w: "fourteen percent", err: true },
 ];
+
+// WER of the two sample rows, measured with the same norm-v1/align-v1 rules as a real report.
+const S2_SAID = "Last year I moved our payment service to Kubernetes with Grafana and cut latency by 40%";
+const s2Wer = (row: { w: string }[]) => {
+  const ref = normalize(S2_SAID);
+  return werStats(align(ref, normalize(row.map((tok) => tok.w).join(" "))), ref.length).wer * 100;
+};
+const S2_WER_A = s2Wer(S2_ENGINE_A);
+const S2_WER_B = s2Wer(S2_ENGINE_B);
+// Bars fill against the larger WER so both stay inside their track.
+const S2_WER_BAR_MAX = Math.max(S2_WER_A, S2_WER_B) * 1.2;
 
 const S4_RUNS_SAID = [
   { seed: 11, total: 8 },
@@ -310,8 +323,8 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
   const p8 = reducedMotion ? 1 : s8Progress;
 
   const s2VisibleWords = Math.max(2, Math.round(p2 * S2_ENGINE_A.length));
-  const s2WerANum = clamp01(p2) * 3.3;
-  const s2WerBNum = clamp01(p2) * 10.0;
+  const s2WerANum = clamp01(p2) * S2_WER_A;
+  const s2WerBNum = clamp01(p2) * S2_WER_B;
 
   const s3Pct1 = Math.round(lerp(0, 6, clamp01(p3 * 1.25)));
   const s3Pct2 = Math.round(lerp(0, 40, clamp01((p3 - 0.1) * 1.2)));
@@ -355,7 +368,7 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-border-subtle">
                   <div
                     className="h-full w-full origin-left rounded-full bg-heard-right"
-                    style={{ transform: `scaleX(${Math.max(0.03, s2WerANum / 12)})` }}
+                    style={{ transform: `scaleX(${Math.max(0.03, s2WerANum / S2_WER_BAR_MAX)})` }}
                   />
                 </div>
               </div>
@@ -367,7 +380,7 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-border-subtle">
                   <div
                     className="h-full w-full origin-left rounded-full bg-pencil"
-                    style={{ transform: `scaleX(${Math.max(0.03, s2WerBNum / 12)})` }}
+                    style={{ transform: `scaleX(${Math.max(0.03, s2WerBNum / S2_WER_BAR_MAX)})` }}
                   />
                 </div>
               </div>
@@ -441,6 +454,9 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
         className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
       >
         <div className="max-w-3xl space-y-3">
+          <Badge variant="muted" className="font-mono text-xs">
+            {t.landing.s5Illustration}
+          </Badge>
           <ScrubHeading id="s3-heading" variant="s3" locale={locale} progress={h.s3} />
           <p className="max-w-2xl text-base leading-relaxed text-ink-muted">{t.landing.s3Body}</p>
         </div>
@@ -522,6 +538,9 @@ export function ScrollytellingSections({ closed = false }: { closed?: boolean })
         className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
       >
         <div className="max-w-3xl space-y-3">
+          <Badge variant="muted" className="font-mono text-xs">
+            {t.landing.s5Illustration}
+          </Badge>
           <ScrubHeading id="s4-heading" variant="s4" locale={locale} progress={h.s4} />
           <p className="max-w-2xl text-base leading-relaxed text-ink-muted">{t.landing.s4Body}</p>
         </div>

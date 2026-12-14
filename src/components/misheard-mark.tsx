@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RoughNotation } from "react-rough-notation";
 import { useReducedMotion } from "motion/react";
 import { useApp } from "@/components/providers";
@@ -79,15 +79,16 @@ export function MisheardMark({
     };
   }, []);
 
-  const resolvedPadding =
-    padding ??
-    (kind === "bracket"
-      ? [6, 10]
-      : kind === "circle"
-        ? [2, 6]
-        : kind === "strike" || kind === "crossed-off"
-          ? [0, 2]
-          : 2);
+  // RoughNotation redraws whenever `padding` changes identity. Callers pass inline arrays, so key it by value
+  // to keep the same array across renders (scroll-driven parents re-render every frame).
+  const paddingKey = padding === undefined ? "" : JSON.stringify(padding);
+  const resolvedPadding = useMemo((): NonNullable<typeof padding> => {
+    if (paddingKey) return JSON.parse(paddingKey);
+    if (kind === "bracket") return [6, 10];
+    if (kind === "circle") return [2, 6];
+    if (kind === "strike" || kind === "crossed-off") return [0, 2];
+    return 2;
+  }, [paddingKey, kind]);
 
   return (
     <span className={className ?? "inline-block leading-none"}>

@@ -27,8 +27,8 @@ import {
   type AttemptPending,
   type CorrectionResult,
 } from "@/lib/api";
-import { align } from "@/lib/text/align";
 import { checkCorrection, GUARD_MAX_EDIT_PCT } from "@/lib/text/guard";
+import { applyHint, engineDiffHints } from "@/lib/text/hints";
 import { normalize } from "@/lib/text/normalize";
 
 type EmailDetails = {
@@ -37,38 +37,21 @@ type EmailDetails = {
   interviewDate: string;
 };
 
-type EngineDiffHint = {
-  index: number;
-  shownWord: string;
-  altWord: string;
-};
-
-function computeEngineDiffHints(shownText: string, altText: string | undefined): EngineDiffHint[] {
-  if (!altText) return [];
-  const ops = align(normalize(shownText), normalize(altText));
-  const hints: EngineDiffHint[] = [];
-  for (let i = 0; i < ops.length; i++) {
-    const o = ops[i];
-    if (o.op === "sub" && o.ref && o.hyp && o.ref !== o.hyp) {
-      hints.push({ index: i, shownWord: o.ref, altWord: o.hyp });
-    }
-  }
-  return hints;
-}
-
-function replaceFirstWord(text: string, target: string, replacement: string): string {
-  const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`\\b${escaped}\\b`, "i");
-  return re.test(text) ? text.replace(re, replacement) : text;
-}
+// Same limit as correctionBody in src/lib/schemas.ts (checked after trimming).
+const MAX_CORRECTION_CHARS = 2000;
+const SHOW_COUNT_FROM = 1800;
 
 export function CorrectionEditor({
   attempt,
+  initialEmail,
+  onCorrected,
   onStartGrading,
   onSyncAttempt,
   headingRef,
 }: {
   attempt: AttemptPending;
+  initialEmail?: Partial<EmailDetails>;
+  onCorrected?: (correctedText: string, result: CorrectionResult) => void;
   onStartGrading: (emailDetails: EmailDetails) => void;
   onSyncAttempt: () => void;
   headingRef?: React.RefObject<HTMLHeadingElement | null>;
@@ -82,9 +65,9 @@ export function CorrectionEditor({
   const [correctedText, setCorrectedText] = useState(
     attempt.transcripts.corrected?.text ?? shownText,
   );
-  const [company, setCompany] = useState("");
-  const [position, setPosition] = useState("");
-  const [interviewDate, setInterviewDate] = useState("");
+  const [company, setCompany] = useState(initialEmail?.company ?? "");
+  const [position, setPosition] = useState(initialEmail?.position ?? "");
+  const [interviewDate, setInterviewDate] = useState(initialEmail?.interviewDate ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [correctionResult, setCorrectionResult] = useState<CorrectionResult | null>(
     attempt.status === "corrected" && attempt.alignments
@@ -105,21 +88,25 @@ export function CorrectionEditor({
     () => checkCorrection(shownTokens, draftTokens),
     [shownTokens, draftTokens],
   );
-  const diffHints = useMemo(() => computeEngineDiffHints(shownText, altText), [shownText, altText]);
+  const diffHints = useMemo(() => engineDiffHints(shownText, altText), [shownText, altText]);
 
   const editPct = Math.round(liveGuard.editRatio * 100);
   const overThreshold = editPct > GUARD_MAX_EDIT_PCT || liveGuard.suspected;
+  const charCount = correctedText.trim().length;
+  const tooLong = charCount > MAX_CORRECTION_CHARS;
 
   async function handleSubmit(confirmRewrite = false) {
+    const text = correctedText.trim();
     setSubmitting(true);
     setError(null);
     setRewriteError(null);
     try {
       const res = await submitCorrection(attempt.attemptId, {
-        correctedText: correctedText.trim(),
+        correctedText: text,
         ...(confirmRewrite ? { confirmRewrite: true } : {}),
       });
       setCorrectionResult(res);
+      onCorrected?.(text, res);
     } catch (e) {
       if (e instanceof ApiClientError) {
         if (e.code === "rewrite_suspected") {
@@ -198,14 +185,14 @@ export function CorrectionEditor({
               <p className="mt-1 text-xs text-ink-muted">{t.attempt.diffHintsClick}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {diffHints.map((hint) => (
-                  <Popover key={`${hint.index}-${hint.shownWord}`}>
+                  <Popover key={`${hint.at}-${hint.shown}`}>
                     <PopoverTrigger asChild>
                       <button
                         type="button"
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-[6px] border border-border-subtle bg-canvas px-3 py-1.5 font-mono text-sm text-ink transition-colors duration-[160ms] hover:border-pencil cursor-pointer"
                       >
                         <span className="border-b-2 border-dotted border-pencil pb-0.5">
-                          {hint.shownWord}
+                          {hint.shown}
                         </span>
                       </button>
                     </PopoverTrigger>
@@ -213,14 +200,14 @@ export function CorrectionEditor({
                       <p className="text-xs text-ink-muted">
                         {altSource === "engine_b" ? t.attempt.engineBHeard : t.attempt.engineAHeard}
                       </p>
-                      <p className="mt-1 font-mono text-base font-medium text-ink">{hint.altWord}</p>
+                      <p className="mt-1 font-mono text-base font-medium text-ink">{hint.alt}</p>
                       <Button
                         type="button"
                         size="sm"
                         variant="secondary"
                         className="mt-3 w-full"
                         onClick={() => {
-                          setCorrectedText((prev) => replaceFirstWord(prev, hint.shownWord, hint.altWord));
+                          setCorrectedText((prev) => applyHint(prev, hint));
                           setCorrectionResult(null);
                         }}
                       >
@@ -243,14 +230,25 @@ export function CorrectionEditor({
         <Textarea
           id="correction-textarea"
           rows={7}
-          maxLength={2000}
           value={correctedText}
+          aria-describedby={charCount > SHOW_COUNT_FROM ? "correction-char-count" : undefined}
           onChange={(e) => {
             setCorrectedText(e.target.value);
             setCorrectionResult(null);
           }}
           className="mt-2 font-mono text-[0.9375rem] leading-relaxed"
         />
+        {charCount > SHOW_COUNT_FROM && (
+          <p
+            id="correction-char-count"
+            className={`mt-2 font-mono text-xs tabular-nums ${tooLong ? "font-medium text-caution" : "text-ink-muted"}`}
+          >
+            {formatTemplate(tooLong ? t.attempt.charCountOver : t.attempt.charCount, {
+              count: charCount,
+              max: MAX_CORRECTION_CHARS,
+            })}
+          </p>
+        )}
 
         {/* Change meter */}
         <div className="mt-4 space-y-2" aria-live="polite">
@@ -280,7 +278,7 @@ export function CorrectionEditor({
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button
             type="button"
-            disabled={submitting || !correctedText.trim()}
+            disabled={submitting || !correctedText.trim() || tooLong}
             onClick={() => void handleSubmit(false)}
           >
             {submitting ? t.attempt.checkingCorrection : t.attempt.checkCorrection}

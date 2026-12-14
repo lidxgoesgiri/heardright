@@ -43,11 +43,11 @@ export const id: Dictionary = {
       "Tahun lalu saya memindahkan layanan pembayaran dari satu server ke Kubernetes dan memasang pemantauan Grafana.",
     heroHeardSnippet:
       "Tahun lalu saya memindahkan layanan pembayaran dari satu server ke Kabir Netts dan memasang pemantauan griffin a.",
-    heroSourceNote: "Dari uji live Mesin B 13 Des (suara sintetis)",
+    heroSourceNote: "Kalimat contoh. “Kabir Netts” berasal dari uji Mesin B kami 13 Des (suara sintetis).",
     s2Title: "Dua pendengar, satu jawaban.",
     s2Body:
       "Dua mesin berbeda mentranskrip rekaman yang sama. Keduanya tidak gagal di kata yang sama.",
-    s2Label: "Dari uji mesin kami (suara sintetis)",
+    s2Label: "Kalimat contoh, aturan WER sama",
     s2WerLabel: "Tingkat kesalahan kata (WER)",
     s2Step1: "Konteks awal",
     s2Step2: "Istilah teknis salah dengar",
@@ -201,6 +201,8 @@ export const id: Dictionary = {
     engineAHeard: "Mesin A mendengar:",
     useAltWord: "Pakai kata ini",
     editorLabel: "Transkrip koreksimu (yang sebenarnya kamu ucapkan)",
+    charCount: "{count} / {max} karakter",
+    charCountOver: "{count} / {max} karakter. Persingkat teksnya agar bisa dicek.",
     changeMeterLabel: "Perkiraan perubahan dari transkrip awal",
     changeMeterSafe: "Dalam batas koreksi wajar (≤ 35%).",
     changeMeterCaution: "Lebih dari 35% berubah — kamu mungkin diminta mengonfirmasi bahwa ini ucapan aslimu.",

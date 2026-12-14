@@ -28,21 +28,12 @@ import {
 import {
   deleteCurrentSession,
   readStoredSession,
-  SESSION_CHANGE_EVENT,
+  subscribeSession,
   type StoredSession,
 } from "@/lib/api";
 
 let cachedRaw: string | null | undefined;
 let cachedSession: StoredSession | null = null;
-
-function subscribeSession(cb: () => void) {
-  window.addEventListener(SESSION_CHANGE_EVENT, cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener(SESSION_CHANGE_EVENT, cb);
-    window.removeEventListener("storage", cb);
-  };
-}
 
 function getSessionSnapshot(): StoredSession | null {
   try {

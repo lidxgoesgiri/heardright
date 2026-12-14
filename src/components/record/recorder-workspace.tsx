@@ -49,6 +49,17 @@ function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+// The recording itself is the problem: sending it again cannot work and still counts against the hourly limit.
+const RE_RECORD_CODES = new Set([
+  "no_speech_detected",
+  "audio_too_short",
+  "audio_too_long",
+  "audio_too_large",
+  "unsupported_audio",
+]);
+// Server limit for webSpeechText (attemptFields in src/lib/schemas.ts).
+const MAX_WEB_SPEECH_CHARS = 2000;
+
 function formatTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
   const mins = Math.floor(s / 60);
@@ -96,6 +107,8 @@ export function RecorderWorkspace({
   const startTimeRef = useRef<number>(0);
   const timerRef = useRef<number>(0);
   const stoppingRef = useRef(false);
+  const startingRef = useRef(false);
+  const submittingRef = useRef(false);
 
   const refreshDevices = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.enumerateDevices) return;
@@ -165,7 +178,18 @@ export function RecorderWorkspace({
   }, [t.record.minWarning, t.record.recordingReady]);
 
   async function startRecording() {
-    if (mode === "closed") return;
+    // A second click while the mic permission prompt is open would open a second stream and timer.
+    if (mode === "closed" || startingRef.current) return;
+    startingRef.current = true;
+    cancelAnimationFrame(rafRef.current);
+    window.clearInterval(timerRef.current);
+    recorderRef.current?.cleanup();
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // Ignore recognition stop errors.
+    }
+    recognitionRef.current = null;
     setError(null);
     setRecording(null);
     setWebSpeechText("");
@@ -271,11 +295,14 @@ export function RecorderWorkspace({
         setError({ code: "generic", message: e instanceof Error ? e.message : undefined });
       }
       setPhase("idle");
+    } finally {
+      startingRef.current = false;
     }
   }
 
   async function handleSubmit() {
-    if (!recording || recording.durationSec < MIN_RECORD_SEC || !idempotencyKey) return;
+    if (submittingRef.current || !recording || recording.durationSec < MIN_RECORD_SEC || !idempotencyKey) return;
+    submittingRef.current = true;
     setError(null);
     setPhase("submitting");
     setStatusMessage(t.record.listeningTitle);
@@ -286,7 +313,10 @@ export function RecorderWorkspace({
         questionId: question.id,
         userTerms: terms,
         parentAttemptId,
-        webSpeechText: webSpeechEnabled && webSpeechText.trim() ? webSpeechText.trim() : undefined,
+        webSpeechText:
+          webSpeechEnabled && webSpeechText.trim()
+            ? webSpeechText.trim().slice(0, MAX_WEB_SPEECH_CHARS)
+            : undefined,
         idempotencyKey,
       });
       if (parentAttemptId && typeof window !== "undefined") {
@@ -298,13 +328,24 @@ export function RecorderWorkspace({
       }
       router.push(`/attempt/${encodeURIComponent(created.attemptId)}`);
     } catch (e) {
+      submittingRef.current = false;
       if (e instanceof ApiClientError && e.code === "unsupported_audio") {
         console.error("WAV encoder rejected by server:", e);
       }
       setError(e instanceof ApiClientError ? e : new ApiClientError(500, "generic", t.errors.generic));
-      setPhase("ready");
+      if (e instanceof ApiClientError && RE_RECORD_CODES.has(e.code)) {
+        // Drop the rejected take so the only way forward is a new recording.
+        setRecording(null);
+        setIdempotencyKey(null);
+        setElapsedSec(0);
+        setPhase("idle");
+      } else {
+        setPhase("ready");
+      }
     }
   }
+
+  const canResend = phase === "ready" && recording !== null && recording.durationSec >= MIN_RECORD_SEC;
 
   const nearLimit = phase === "recording" && elapsedSec >= 110;
   const ringScale = phase === "recording" && !reducedMotion ? 1 + micLevel * 0.28 : 1;
@@ -461,7 +502,7 @@ export function RecorderWorkspace({
                   onClick={() => void handleSubmit()}
                 >
                   <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  <span>{error ? t.record.retrySubmit : t.record.submitRecording}</span>
+                  <span>{error && canResend ? t.record.retrySubmit : t.record.submitRecording}</span>
                 </Button>
               </div>
             )}
@@ -501,14 +542,8 @@ export function RecorderWorkspace({
       {error && (
         <ErrorState
           error={error}
-          onRetry={
-            phase === "ready" && recording && recording.durationSec >= MIN_RECORD_SEC
-              ? () => void handleSubmit()
-              : () => void startRecording()
-          }
-          retryLabel={
-            error.code === "transcription_failed" ? t.record.retrySubmit : t.record.reRecord
-          }
+          onRetry={canResend ? () => void handleSubmit() : () => void startRecording()}
+          retryLabel={canResend ? t.record.retrySubmit : t.record.reRecord}
         />
       )}
 

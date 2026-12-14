@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
@@ -13,14 +13,17 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ApiClientError,
-  createSession,
   fetchHealth,
   fetchQuestions,
   readStoredSession,
+  subscribeSession,
+  updateSessionConsent,
   USE_MOCK,
   type QuestionItem,
   type ServiceMode,
 } from "@/lib/api";
+
+const readStoredConsent = () => readStoredSession()?.consentResearch ?? false;
 
 export default function StartPage() {
   const { t } = useApp();
@@ -29,7 +32,10 @@ export default function StartPage() {
   const [mode, setMode] = useState<ServiceMode>("normal");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiClientError | null>(null);
-  const [consentResearch, setConsentResearch] = useState(() => readStoredSession()?.consentResearch ?? false);
+  // The stored choice comes from localStorage after hydration; a click overrides it until a question is picked.
+  const storedConsent = useSyncExternalStore(subscribeSession, readStoredConsent, () => false);
+  const [consentChoice, setConsentChoice] = useState<boolean | null>(null);
+  const consentResearch = consentChoice ?? storedConsent;
   const [startingId, setStartingId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [reloadTick, setReloadTick] = useState(0);
@@ -76,10 +82,7 @@ export default function StartPage() {
     setStartingId(questionId);
     setError(null);
     try {
-      const existing = readStoredSession();
-      if (!existing || existing.consentResearch !== consentResearch) {
-        await createSession(consentResearch);
-      }
+      await updateSessionConsent(consentResearch);
       router.push(`/record?q=${encodeURIComponent(questionId)}`);
     } catch (e) {
       setError(e instanceof ApiClientError ? e : new ApiClientError(500, "generic", t.errors.generic));
@@ -116,7 +119,7 @@ export default function StartPage() {
             <input
               type="checkbox"
               checked={consentResearch}
-              onChange={(e) => setConsentResearch(e.target.checked)}
+              onChange={(e) => setConsentChoice(e.target.checked)}
               className="mt-1 h-5 w-5 shrink-0 rounded-[4px] border border-border-input accent-ink"
             />
             <span className="space-y-1 text-sm">

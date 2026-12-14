@@ -117,7 +117,16 @@ export class WavRecorder {
 
     const stream = await navigator.mediaDevices.getUserMedia(constraints);
     this.stream = stream;
+    try {
+      return await this.connect(stream);
+    } catch (e) {
+      // Release the mic: otherwise the browser keeps it open after a failed start.
+      this.cleanup();
+      throw e;
+    }
+  }
 
+  private async connect(stream: MediaStream): Promise<AnalyserNode> {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     let ctx: AudioContext;
     try {
@@ -129,7 +138,19 @@ export class WavRecorder {
     this.ctx = ctx;
     this.actualSampleRate = ctx.sampleRate || TARGET_SAMPLE_RATE;
 
-    const source = ctx.createMediaStreamSource(stream);
+    let source: MediaStreamAudioSourceNode;
+    try {
+      source = ctx.createMediaStreamSource(stream);
+    } catch (e) {
+      // Firefox will not connect a mic to a context at another sample rate: record at the native rate and downsample later.
+      if (ctx.sampleRate !== TARGET_SAMPLE_RATE) throw e;
+      void ctx.close().catch(() => {});
+      ctx = new AudioCtx();
+      if (ctx.state === "suspended") await ctx.resume();
+      this.ctx = ctx;
+      this.actualSampleRate = ctx.sampleRate || TARGET_SAMPLE_RATE;
+      source = ctx.createMediaStreamSource(stream);
+    }
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
     analyser.smoothingTimeConstant = 0.72;

@@ -13,9 +13,14 @@ import {
   fetchAttempt,
   gradeAttempt,
   type AttemptPending,
+  type CorrectionResult,
   type ServiceMode,
 } from "@/lib/api";
 import type { Report } from "@/lib/schemas";
+
+const GRADING_POLL_MS = 4_000;
+// The server lets a new grade call take over a stuck "grading" attempt after 90 s (GRADING_STALE_MS).
+const GRADING_STALL_MS = 95_000;
 
 function runWithViewTransition(update: () => void, afterFocus?: () => void) {
   const doc = document as Document & {
@@ -43,6 +48,8 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
   const [error, setError] = useState<ApiClientError | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const gradingSeenRef = useRef<{ id: string; at: number } | null>(null);
+  const gradeRunRef = useRef(0);
 
   const hasParent = useSyncExternalStore(
     () => () => {},
@@ -58,6 +65,7 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
 
   useEffect(() => {
     let active = true;
+    let pollTimer = 0;
     void (async () => {
       try {
         const data = await fetchAttempt(attemptId);
@@ -72,6 +80,17 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
           setIsGrading(data.status === "grading");
         }
         setError(null);
+        if (data.status !== "grading") {
+          gradingSeenRef.current = null;
+        } else {
+          // Another tab or an earlier visit is grading: poll quietly, then offer a retry once the server would accept one.
+          if (gradingSeenRef.current?.id !== attemptId) gradingSeenRef.current = { id: attemptId, at: Date.now() };
+          if (Date.now() - gradingSeenRef.current.at < GRADING_STALL_MS) {
+            pollTimer = window.setTimeout(() => setReloadTick((n) => n + 1), GRADING_POLL_MS);
+          } else {
+            setError(new ApiClientError(504, "grader_unavailable", t.errors.grader_unavailable));
+          }
+        }
       } catch (e) {
         if (!active) return;
         setError(e instanceof ApiClientError ? e : new ApiClientError(500, "generic", t.errors.generic));
@@ -81,8 +100,9 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
     })();
     return () => {
       active = false;
+      window.clearTimeout(pollTimer);
     };
-  }, [attemptId, reloadTick, t.errors.generic]);
+  }, [attemptId, reloadTick, t.errors.generic, t.errors.grader_unavailable]);
 
   function triggerReload() {
     setLoading(true);
@@ -90,11 +110,30 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
     setReloadTick((n) => n + 1);
   }
 
+  // Keeps the checked correction in `pending`, so a failed grade call returns to the same text and Grade button.
+  function handleCorrected(text: string, res: CorrectionResult) {
+    setPending((prev) =>
+      prev && {
+        ...prev,
+        status: "corrected",
+        transcripts: { ...prev.transcripts, corrected: { text, words: [], latencyMs: null } },
+        alignments: res.alignments,
+        missedTerms: res.missedTerms,
+        flags: res.flags,
+      },
+    );
+  }
+
   async function handleStartGrading(emailOpts: { company?: string; position?: string; interviewDate?: string }) {
+    const run = ++gradeRunRef.current;
+    // If another tab still holds the run (409), polling restarts with a fresh 95 s window.
+    gradingSeenRef.current = null;
     setLastEmailOpts(emailOpts);
     setError(null);
     runWithViewTransition(
       () => {
+        // A failure that returns before this transition runs (e.g. offline) must not reopen the grading view.
+        if (gradeRunRef.current !== run) return;
         setIsGrading(true);
         setRevealedScores(null);
       },
@@ -115,6 +154,7 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
         );
       }, 450);
     } catch (e) {
+      gradeRunRef.current++;
       if (e instanceof ApiClientError && (e.code === "invalid_state" || e.code === "grading_in_progress")) {
         triggerReload();
         return;
@@ -175,7 +215,7 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
         <ErrorState
           error={error}
           onRetry={
-            pending?.status === "corrected"
+            pending?.status === "corrected" || pending?.status === "grading"
               ? () => void handleStartGrading(lastEmailOpts)
               : triggerReload
           }
@@ -189,6 +229,8 @@ export function AttemptWorkspace({ attemptId, mode }: { attemptId: string; mode:
       ) : pending ? (
         <CorrectionEditor
           attempt={pending}
+          initialEmail={lastEmailOpts}
+          onCorrected={handleCorrected}
           onStartGrading={handleStartGrading}
           onSyncAttempt={triggerReload}
           headingRef={headingRef}

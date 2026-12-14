@@ -15,7 +15,7 @@ import { GET as cleanup } from "@/app/api/cron/cleanup/route";
 import { GET as demo } from "@/app/api/demo/sample/route";
 import { GET as health } from "@/app/api/health/route";
 import { GET as questions } from "@/app/api/questions/route";
-import { DELETE as deleteSession } from "@/app/api/sessions/[id]/route";
+import { DELETE as deleteSession, PATCH as patchSession } from "@/app/api/sessions/[id]/route";
 import { POST as createSession } from "@/app/api/sessions/route";
 import { db } from "@/lib/db";
 import { resetBreakers } from "@/lib/providers/call";
@@ -207,6 +207,18 @@ describe("sessions and auth", () => {
     await expectError(await call(getAttempt, `/api/attempts/${created.attemptId}`, { token: s.token, id: created.attemptId }), 401, "unauthorized");
     const other = await newSession();
     await expectError(await call(getAttempt, `/api/attempts/${created.attemptId}`, { token: other.token, id: created.attemptId }), 404, "not_found");
+  });
+
+  it("changes research consent on its own session only", async () => {
+    const a = await newSession(false);
+    const b = await newSession(false);
+    const patch = (token: string, id: string, body: unknown) =>
+      call(patchSession, `/api/sessions/${id}`, { method: "PATCH", token, id, body: JSON.stringify(body) });
+    expect((await patch(a.token, a.sessionId, { consentResearch: true })).status).toBe(200);
+    expect(memory.state.sessions.get(a.sessionId)?.consentResearch).toBe(true);
+    await expectError(await patch(a.token, b.sessionId, { consentResearch: true }), 404, "not_found");
+    expect(memory.state.sessions.get(b.sessionId)?.consentResearch).toBe(false);
+    await expectError(await patch(a.token, a.sessionId, { consent: false }), 400, "invalid_request");
   });
 
   it("will not delete someone else's session", async () => {

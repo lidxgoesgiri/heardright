@@ -84,6 +84,16 @@ export function readStoredSession(): StoredSession | null {
   }
 }
 
+/** useSyncExternalStore subscription for the stored session (this tab and other tabs). */
+export function subscribeSession(callback: () => void) {
+  window.addEventListener(SESSION_CHANGE_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(SESSION_CHANGE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
 export function writeStoredSession(session: StoredSession | null) {
   if (typeof window === "undefined") return;
   try {
@@ -314,6 +324,28 @@ export async function createSession(consentResearch: boolean): Promise<StoredSes
   const session: StoredSession = { ...created, consentResearch };
   writeStoredSession(session);
   return session;
+}
+
+/**
+ * Applies research consent to the current session, so attempts already recorded follow the new choice.
+ * Creates a session when there is none, or when the stored one has expired.
+ */
+export async function updateSessionConsent(consentResearch: boolean): Promise<StoredSession> {
+  const session = readStoredSession();
+  if (!session) return createSession(consentResearch);
+  if (session.consentResearch === consentResearch) return session;
+  if (!USE_MOCK) {
+    const res = await fetch(`/api/sessions/${encodeURIComponent(session.sessionId)}`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${session.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ consentResearch }),
+    });
+    if (res.status === 401 || res.status === 404) return createSession(consentResearch);
+    if (!res.ok) throw await parseError(res);
+  }
+  const updated: StoredSession = { ...session, consentResearch };
+  writeStoredSession(updated);
+  return updated;
 }
 
 export async function ensureSession(consentResearch = false): Promise<StoredSession> {

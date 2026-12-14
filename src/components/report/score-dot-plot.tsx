@@ -53,7 +53,9 @@ export function ScoreDotPlot({
   const yHeard = compact ? 104 : 118;
   const trueOffsets = jitterOffsets(trueScores);
   const heardOffsets = jitterOffsets(heardScores);
-  const overlap = Math.min(...trueScores) <= Math.max(...heardScores);
+  const overlapLo = Math.max(rangeTrue[0], rangeHeard[0]);
+  const overlapHi = Math.min(rangeTrue[1], rangeHeard[1]);
+  const overlap = overlapLo <= overlapHi;
 
   return (
     <div className="space-y-4">
@@ -95,9 +97,9 @@ export function ScoreDotPlot({
           {/* Overlap shading if ranges touch or overlap */}
           {overlap && (
             <rect
-              x={xFor(Math.min(rangeTrue[0], rangeHeard[0]))}
+              x={xFor(overlapLo)}
               y={22}
-              width={Math.max(4, xFor(Math.min(rangeTrue[1], rangeHeard[1])) - xFor(Math.max(rangeTrue[0], rangeHeard[0])))}
+              width={Math.max(4, xFor(overlapHi) - xFor(overlapLo))}
               height={height - 52}
               fill="var(--border-subtle)"
               opacity={0.35}

@@ -1,6 +1,6 @@
 {
   "label": "contoh",
-  "note": "Illustrative sample built from a scripted answer. The transcripts and grader scores are placeholders, not a measured result. Replace this file with a real team recording before judging.",
+  "note": "Illustrative sample built from a scripted answer. The transcripts and grader scores are placeholders, not a measured result.",
   "attemptId": "sample",
   "questionId": "q2",
   "audioSeconds": 68.4,

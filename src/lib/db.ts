@@ -73,6 +73,7 @@ export type Db = {
   createSession(input: { tokenHash: string; consentResearch: boolean; ipHash: string }): Promise<Session>;
   findSessionByTokenHash(tokenHash: string): Promise<Session | null>;
   touchSession(id: string): Promise<void>;
+  updateSessionConsent(id: string, consentResearch: boolean): Promise<void>;
   deleteSession(id: string): Promise<boolean>;
   createAttempt(input: NewAttempt, transcripts: Transcript[]): Promise<Attempt>;
   findAttemptByIdempotencyKey(sessionId: string, key: string, sinceIso: string): Promise<Attempt | null>;
@@ -169,6 +170,10 @@ export const db: Db = {
 
   async touchSession(id) {
     ok(await sb().from("sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", id), "sessions.touch");
+  },
+
+  async updateSessionConsent(id, consentResearch) {
+    ok(await sb().from("sessions").update({ consent_research: consentResearch }).eq("id", id), "sessions.consent");
   },
 
   async deleteSession(id) {

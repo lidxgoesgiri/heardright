@@ -53,6 +53,8 @@ function ErrorStateInner({
   const showSampleLink =
     code === "budget_exhausted" || code === "not_configured" || code === "database_unavailable";
   const canRetryNow = Boolean(onRetry) && (code !== "rate_limited" || remaining === 0);
+  // The alert is a live region: a number that changes every second must stay out of it, or screen readers repeat it.
+  const ticking = code === "rate_limited" && remaining > 0;
 
   return (
     <Alert variant={code === "rate_limited" ? "caution" : "pencil"} aria-live="polite">
@@ -63,18 +65,34 @@ function ErrorStateInner({
           aria-hidden="true"
         />
         <div className="min-w-0 flex-1 space-y-3">
-          <AlertTitle>{message}</AlertTitle>
+          <AlertTitle>
+            {code === "rate_limited" ? (
+              <>
+                <span aria-hidden="true">{message}</span>
+                <span className="sr-only">
+                  {formatTemplate(t.errors.rate_limited, { countdown: formatCountdown(initialCountdown) })}
+                </span>
+              </>
+            ) : (
+              message
+            )}
+          </AlertTitle>
           {code === "unsupported_audio" && (
             <AlertDescription className="font-mono text-xs">{code}</AlertDescription>
           )}
           <div className="flex flex-wrap items-center gap-2">
             {onRetry && (
-              <Button type="button" size="sm" variant="secondary" disabled={!canRetryNow} onClick={onRetry}>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={!canRetryNow}
+                onClick={onRetry}
+                aria-label={ticking ? retryLabel ?? t.start.retry : undefined}
+              >
                 <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  {code === "rate_limited" && remaining > 0
-                    ? formatCountdown(remaining)
-                    : retryLabel ?? t.start.retry}
+                <span aria-hidden={ticking || undefined}>
+                  {ticking ? formatCountdown(remaining) : retryLabel ?? t.start.retry}
                 </span>
               </Button>
             )}

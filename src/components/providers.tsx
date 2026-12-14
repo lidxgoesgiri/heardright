@@ -47,7 +47,6 @@ function readThemeSnapshot(): Theme {
   try {
     const saved = window.localStorage.getItem(THEME_KEY);
     if (saved === "dark" || saved === "light") return saved;
-    if (document.documentElement.classList.contains("dark")) return "dark";
   } catch {
     // Ignore storage errors.
   }
