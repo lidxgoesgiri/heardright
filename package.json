@@ -15,17 +15,32 @@
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@gsap/react": "^2.1.2",
     "@supabase/supabase-js": "^2.120.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "geist": "^1.10.0",
+    "gsap": "^3.15.1",
+    "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
     "next": "^16.5.1",
+    "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-rough-notation": "^1.0.8",
+    "rough-notation": "^0.5.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }

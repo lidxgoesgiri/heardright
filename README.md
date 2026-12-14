@@ -56,6 +56,7 @@ All endpoints except `questions`, `demo` and `health` need `Authorization: Beare
 | POST | `/api/attempts/{id}/grade` | optional `{company, position, interviewDate}` for the email. A repeat returns the stored report without calling the grader. |
 | GET | `/api/attempts/{id}` | full report once graded, transcripts before that |
 | GET | `/api/attempts/{id}/compare` | `{parentId, deltaWer, deltaGap, newlyCaughtTerms}` |
+| PATCH | `/api/sessions/{id}` | `{consentResearch}`: changes research consent for the whole session, including earlier attempts |
 | DELETE | `/api/sessions/{id}` | deletes the session and everything under it |
 | GET | `/api/demo/sample` | labelled sample report, uses no quota |
 | GET | `/api/health` | provider status, quota use and service mode |

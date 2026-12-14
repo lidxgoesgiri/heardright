@@ -55,6 +55,10 @@ export function createMemoryDb() {
       const x = s.sessions.get(id);
       if (x) x.lastSeenAt = new Date().toISOString();
     },
+    async updateSessionConsent(id, consentResearch) {
+      const x = s.sessions.get(id);
+      if (x) x.consentResearch = consentResearch;
+    },
     async deleteSession(id) {
       if (!s.sessions.delete(id)) return false;
       for (const a of [...s.attempts.values()].filter((x) => x.sessionId === id)) {
