@@ -121,4 +121,4 @@ Import the repository, add the variables from `.env.example` in the project sett
 
 ## Tests
 
-`npm test` runs 77 tests: normalization, alignment and WER (known S/D/I, empty transcript, identical text), every guard threshold exactly at and just above the limit, the gap verdicts including saver mode, the tip catalog, the WAV validator, and contract tests for every endpoint with provider success, 429, 500 and timeout.
+`npm test` runs 112 tests: normalization, alignment and WER (known S/D/I, empty transcript, identical text), every guard threshold exactly at and just above the limit, the gap verdicts including saver mode, the tip catalog and email template, engine-disagreement hints, the WAV validator including silent recordings, contract tests for every endpoint with provider success, 429, 500 and timeout, and the client helpers (WAV encoder, term chips, consent drafts, EN/ID dictionary parity).
