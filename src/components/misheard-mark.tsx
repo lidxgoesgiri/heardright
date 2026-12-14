@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RoughNotation } from "react-rough-notation";
 import { useReducedMotion } from "motion/react";
 import { useApp } from "@/components/providers";
+import { cn } from "@/lib/utils";
 
 export type MarkKind = "strike" | "circle" | "underline" | "box" | "bracket" | "highlight" | "crossed-off";
 export type MarkTone = "pencil" | "pencil-tint" | "heard-right" | "caution" | "ink-muted";
@@ -91,7 +92,9 @@ export function MisheardMark({
   }, [paddingKey, kind]);
 
   return (
-    <span className={className ?? "inline-block leading-none"}>
+    // relative: RoughNotation's absolute SVG is placed against this wrapper, so the mark moves with its word
+    // when content above it shifts after drawing (late fonts, pinned sections, banners).
+    <span className={cn("relative", className ?? "inline-block leading-none")}>
       <RoughNotation
         key={`${locale}-${theme}-${kind}-${tone}-${reducedMotion ? "r" : "m"}-${measureVersion}`}
         type={TYPE_MAP[kind]}

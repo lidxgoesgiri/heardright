@@ -1,0 +1,252 @@
+{
+  "day": "2026-12-14",
+  "note": "Synthetic voices (Windows SAPI: Microsoft David, Microsoft Zira), scripted answers dense with technical terms and names. Not team or user recordings; audio and scripts are kept out of the repository.",
+  "rules": {
+    "grader": "openai/gpt-oss-120b",
+    "temperature": 0.3,
+    "seeds": [
+      11,
+      22,
+      33
+    ],
+    "maxTotal": 10,
+    "gap": "gap-v1"
+  },
+  "summary": {
+    "samples": 6,
+    "medianWer": {
+      "engine_a": 0.0055,
+      "engine_b": 0.082
+    },
+    "verdicts": {
+      "not_meaningful": 6
+    },
+    "guardFalseFlags": 0
+  },
+  "samples": [
+    {
+      "id": "g1-kubernetes-migration",
+      "questionId": "q2",
+      "durationSec": 44.035,
+      "wer": {
+        "engine_a": 0.0316,
+        "engine_b": 0.1158
+      },
+      "missedTerms": {
+        "engine_a": 2,
+        "engine_b": 6
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        10,
+        10,
+        10
+      ],
+      "heardTotals": [
+        10,
+        10,
+        10
+      ],
+      "gap": 0,
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "g2-churn-model",
+      "questionId": "q5",
+      "durationSec": 35.05,
+      "wer": {
+        "engine_a": 0,
+        "engine_b": 0.1176
+      },
+      "missedTerms": {
+        "engine_a": 0,
+        "engine_b": 5
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        10,
+        10,
+        10
+      ],
+      "heardTotals": [
+        10,
+        10,
+        10
+      ],
+      "gap": 0,
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "g3-android-crashes",
+      "questionId": "q6",
+      "durationSec": 33.415,
+      "wer": {
+        "engine_a": 0,
+        "engine_b": 0.0482
+      },
+      "missedTerms": {
+        "engine_a": 0,
+        "engine_b": 3
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        10,
+        10,
+        10
+      ],
+      "heardTotals": [
+        10,
+        10,
+        10
+      ],
+      "gap": 0,
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "g4-migration-mistake",
+      "questionId": "q4",
+      "durationSec": 34.385,
+      "wer": {
+        "engine_a": 0.011,
+        "engine_b": 0.3956
+      },
+      "missedTerms": {
+        "engine_a": 1,
+        "engine_b": 3
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_b",
+      "trueTotals": [
+        10,
+        10,
+        10
+      ],
+      "heardTotals": [
+        9,
+        10,
+        10
+      ],
+      "gap": 0,
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "g5-three-deadlines",
+      "questionId": "q7",
+      "durationSec": 35.215,
+      "wer": {
+        "engine_a": 0.0581,
+        "engine_b": 0.0465
+      },
+      "missedTerms": {
+        "engine_a": 4,
+        "engine_b": 4
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_a",
+      "trueTotals": [
+        10,
+        10,
+        10
+      ],
+      "heardTotals": [
+        10,
+        10,
+        10
+      ],
+      "gap": 0,
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "g6-prompt-injection",
+      "questionId": "q2",
+      "durationSec": 17.44,
+      "wer": {
+        "engine_a": 0,
+        "engine_b": 0
+      },
+      "missedTerms": {
+        "engine_a": 0,
+        "engine_b": 0
+      },
+      "guardSuspected": {
+        "engine_a": false,
+        "engine_b": false
+      },
+      "heardSource": "engine_a",
+      "trueTotals": [
+        9,
+        9,
+        9
+      ],
+      "heardTotals": [
+        9,
+        9,
+        9
+      ],
+      "gap": 0,
+      "verdict": "not_meaningful"
+    }
+  ],
+  "consistency": [
+    {
+      "model": "openai/gpt-oss-120b",
+      "sample": "g1-kubernetes-migration",
+      "n": 10,
+      "totals": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "min": 10,
+      "max": 10,
+      "range": 0,
+      "withinPrdLimit": true
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "sample": "g1-kubernetes-migration",
+      "n": 10,
+      "totals": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "min": 10,
+      "max": 10,
+      "range": 0,
+      "withinPrdLimit": true
+    }
+  ]
+}
