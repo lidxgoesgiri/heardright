@@ -14,7 +14,7 @@ import {
   type GraderScores,
 } from "./grader";
 import { ApiError, log, secondsUntilUtcMidnight, setLogAttempt } from "./http";
-import { ProviderError } from "./providers/call";
+import { ProviderError, sleep } from "./providers/call";
 import { transcribeCloudflare } from "./providers/cloudflare";
 import { chatGroq, graderProvider, transcribeGroq } from "./providers/groq";
 import { questionById, type Question } from "./questions";
@@ -23,7 +23,7 @@ import {
   GROQ_MIN_BILLED_SEC,
   loadUsage,
   NEURONS_PER_AUDIO_MINUTE,
-  noteGraderHeadroom,
+  noteGraderCooldown,
   pickGraderModel,
   recordUsage,
   type Mode,
@@ -50,6 +50,8 @@ export const RULE_VERSIONS = {
 const ENGINE_TIMEOUT_MS = 25_000;
 const IDEMPOTENCY_WINDOW_MS = 10 * 60_000;
 const GRADING_BUDGET_MS = 50_000;
+// Every rate-limit wait leaves at least this much of the budget for the calls themselves or a fallback run.
+const MIN_GRADING_MS = 15_000;
 const GRADER_CALL_TIMEOUT_MS = 20_000;
 const GRADING_STALE_MS = 90_000;
 const GRADER_CACHE_MS = 7 * 86_400_000;
@@ -264,17 +266,18 @@ export function measure(refTokens: string[], transcripts: Transcript[], question
 
 // ---------------------------------------------------------------- steps 5-6: grade and report
 
-async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+/** Runs `fn` over `items`, `limit` at a time. The first failure stops new work and signals `stop` to running items. */
+async function pool<T, R>(items: T[], limit: number, fn: (item: T, stop: AbortSignal) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
+  const stop = new AbortController();
   let next = 0;
-  let failed = false;
   const worker = async () => {
-    while (!failed && next < items.length) {
+    while (!stop.signal.aborted && next < items.length) {
       const k = next++;
       try {
-        out[k] = await fn(items[k]);
+        out[k] = await fn(items[k], stop.signal);
       } catch (e) {
-        failed = true;
+        stop.abort();
         throw e;
       }
     }
@@ -283,7 +286,25 @@ async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>
   return out;
 }
 
-async function gradeOnce(model: string, question: Question, text: string, seed: number, budget: AbortSignal): Promise<GraderScores> {
+type GradeRun = { budget: AbortSignal; deadline: number; stop: AbortSignal };
+
+/** One grader call. A 429 is waited out on the same model while the wait leaves enough of the grading budget. */
+async function callGrader(input: Parameters<typeof chatGroq>[0], run: GradeRun) {
+  for (;;) {
+    try {
+      return await chatGroq(input, AbortSignal.any([run.budget, AbortSignal.timeout(GRADER_CALL_TIMEOUT_MS)]));
+    } catch (e) {
+      const waitMs = e instanceof ProviderError && e.status === 429 && e.retryAfterSec ? e.retryAfterSec * 1000 : Infinity;
+      if (Date.now() + waitMs + MIN_GRADING_MS > run.deadline) throw e;
+      log("info", "grader_wait", { provider: graderProvider(input.model), seed: input.seed, wait_ms: waitMs });
+      const cut = AbortSignal.any([run.budget, run.stop]);
+      await sleep(waitMs, cut);
+      if (cut.aborted) throw e;
+    }
+  }
+}
+
+async function gradeOnce(model: string, question: Question, text: string, seed: number, run: GradeRun): Promise<GraderScores> {
   const cacheKey = sha256Hex(JSON.stringify([model, GRADER_VERSION, question.id, text, seed]));
   const cached = await db.getGraderCache(cacheKey, new Date(Date.now() - GRADER_CACHE_MS).toISOString());
   if (cached) return cached;
@@ -291,11 +312,10 @@ async function gradeOnce(model: string, question: Question, text: string, seed: 
   for (let tryNo = 1; tryNo <= 2; tryNo++) {
     let content: string | null = null;
     try {
-      const res = await chatGroq(
+      const res = await callGrader(
         { model, messages: buildGraderMessages(question, text), seed, temperature: GRADER_TEMPERATURE, jsonSchema: GRADER_JSON_SCHEMA },
-        AbortSignal.any([budget, AbortSignal.timeout(GRADER_CALL_TIMEOUT_MS)]),
+        run,
       );
-      noteGraderHeadroom(model, res.remainingTokens, res.resetTokensSec);
       await Promise.all([recordUsage(graderProvider(model), "requests", 1), recordUsage(graderProvider(model), "tokens", res.totalTokens)]);
       log("info", "grader_call", { provider: graderProvider(model), seed, tokens: res.totalTokens });
       content = res.content;
@@ -304,7 +324,7 @@ async function gradeOnce(model: string, question: Question, text: string, seed: 
       if (!(e instanceof ProviderError)) throw e;
       if (e.status !== 400) {
         const limited = e.status === 429;
-        if (limited) noteGraderHeadroom(model, 0, e.retryAfterSec ?? 15);
+        if (limited) noteGraderCooldown(model, e.retryAfterSec ?? 15);
         throw new ApiError(
           limited ? 429 : 502,
           limited ? "rate_limited" : "grader_unavailable",
@@ -403,9 +423,17 @@ export async function gradeAttempt(session: Session, attemptId: string, opts: Gr
   if (attempt.status === "graded") return storedReport(attempt);
   if (attempt.status !== "corrected" && attempt.status !== "grading") throw invalidState(attempt.status, "corrected");
 
+  const started = Date.now();
+  const deadline = started + GRADING_BUDGET_MS;
   const usage = await loadUsage();
   const mode = computeMode(usage);
-  const pick = pickGraderModel(usage);
+  let pick = pickGraderModel(usage);
+  // A cooldown that ends soon is waited out here instead of answering 429; the wait counts against the budget.
+  if (!("model" in pick) && !pick.exhausted && Date.now() + pick.retryAfterSec * 1000 + MIN_GRADING_MS <= deadline) {
+    log("info", "grader_wait", { wait_ms: pick.retryAfterSec * 1000 });
+    await sleep(pick.retryAfterSec * 1000);
+    pick = pickGraderModel(usage);
+  }
   if (!("model" in pick)) {
     throw pick.exhausted
       ? new ApiError(429, "budget_exhausted", "Today's grading budget is used up. The sample report is still available.", {}, pick.retryAfterSec)
@@ -415,7 +443,6 @@ export async function gradeAttempt(session: Session, attemptId: string, opts: Gr
     throw new ApiError(409, "grading_in_progress", "This attempt is already being graded.");
   }
 
-  const started = Date.now();
   try {
     const [transcripts, alignments] = await Promise.all([db.getTranscripts(attempt.id), db.getAlignments(attempt.id)]);
     const corrected = transcripts.find((t) => t.source === "corrected");
@@ -431,22 +458,23 @@ export async function gradeAttempt(session: Session, attemptId: string, opts: Gr
       { version: "true" as const, seed, text: corrected.text },
       ...(sameText ? [] : [{ version: "heard" as const, seed, text: heardText }]),
     ]);
-    const budget = AbortSignal.timeout(GRADING_BUDGET_MS);
+    const budget = AbortSignal.timeout(Math.max(0, deadline - Date.now()));
     let activeModel = pick.model;
+    const runOn = (model: string) =>
+      pool(jobs, GRADER_MAX_PARALLEL, (j, stop) => gradeOnce(model, question, j.text, j.seed, { budget, deadline, stop }));
     let scores: GraderScores[];
     try {
-      scores = await pool(jobs, GRADER_MAX_PARALLEL, (j) => gradeOnce(activeModel, question, j.text, j.seed, budget));
+      scores = await runOn(activeModel);
     } catch (e) {
-      // If the primary hits a 429 TPM ceiling mid-run, restart the whole attempt cleanly on the fallback model
+      // A rate limit the budget cannot wait out restarts the whole attempt cleanly on the fallback model
       // (strictly one model per attempt, never mixed) while enough budget remains.
       const isRateLimited = e instanceof ApiError && e.code === "rate_limited";
-      const remainingBudgetMs = GRADING_BUDGET_MS - (Date.now() - started);
-      if (isRateLimited && remainingBudgetMs > 15_000) {
+      if (isRateLimited && deadline - Date.now() > MIN_GRADING_MS) {
         const nextPick = pickGraderModel(usage);
         if ("model" in nextPick && nextPick.model !== activeModel) {
           log("warn", "grader_fallback_on_429", { from: activeModel, to: nextPick.model });
           activeModel = nextPick.model;
-          scores = await pool(jobs, GRADER_MAX_PARALLEL, (j) => gradeOnce(activeModel, question, j.text, j.seed, budget));
+          scores = await runOn(activeModel);
         } else {
           throw e;
         }
