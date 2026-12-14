@@ -229,8 +229,8 @@ export function CorrectionEditor({
             </>
           )}
 
-          <details className="mt-4 border-t border-border-subtle pt-3">
-            <summary className="cursor-pointer text-sm text-ink-muted transition-colors duration-[160ms] hover:text-ink">
+          <details className="mt-4 border-t border-border-subtle pt-1">
+            <summary className="min-h-11 cursor-pointer py-2.5 text-sm text-ink-muted transition-colors duration-[160ms] hover:text-ink">
               {t.attempt.showFullTranscripts}
             </summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">

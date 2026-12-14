@@ -66,7 +66,12 @@ export function MisheardMark({
       });
     }
 
+    let lastWidth = window.innerWidth;
     const onResize = () => {
+      // Ignore mobile vertical-only address bar resizes so scrolling does not redraw marks (B4).
+      const nextWidth = window.innerWidth;
+      if (Math.abs(nextWidth - lastWidth) < 2) return;
+      lastWidth = nextWidth;
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
         if (active) setMeasureVersion((v) => v + 1);

@@ -9,10 +9,17 @@ import {
   downsampleTo16k,
   encodeWavPcm16Mono,
   MAX_UPLOAD_FILE_BYTES,
+  toRecording,
 } from "@/lib/audio/wav-recorder";
 import { parseTermDraft } from "@/components/record/term-chips-input";
 import { werBarWidth } from "@/components/report/wer-bars";
-import { changeConsent, readConsentChoice } from "@/lib/api";
+import {
+  changeConsent,
+  getSessionSnapshot,
+  readConsentChoice,
+  readStoredSession,
+  writeStoredSession,
+} from "@/lib/api";
 import { buildSampleReport } from "@/lib/demo";
 import { categoryGroupOf, QUESTION_NUMBERS, QUESTIONS } from "@/lib/questions";
 import { reportSchema } from "@/lib/schemas";
@@ -204,6 +211,47 @@ describe("Research consent on /start follows the stored session", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(readConsentChoice()).toBe(true);
   });
+
+  it("keeps session and consent in memory when localStorage is blocked (B1)", () => {
+    const blocked = {
+      localStorage: {
+        getItem: () => {
+          throw new Error("SecurityError");
+        },
+        setItem: () => {
+          throw new Error("SecurityError");
+        },
+        removeItem: () => {
+          throw new Error("SecurityError");
+        },
+      },
+      dispatchEvent: () => true,
+    };
+    vi.stubGlobal("window", blocked);
+    writeStoredSession(SESSION);
+    expect(readStoredSession()).toEqual(SESSION);
+    expect(getSessionSnapshot()).toEqual(SESSION);
+    writeStoredSession(null);
+    expect(readStoredSession()).toBeNull();
+  });
+});
+
+describe("B14 & B19 regressions", () => {
+  it("measures silence on the downsampled 16 kHz samples so a single 48 kHz pop matches validateWav (B14)", () => {
+    const samples48k = new Float32Array(48000 * 6);
+    // One 48 kHz sample at 0.03 averages to 0.01 after 3:1 box downsampling -> silent on both client and server.
+    samples48k[1000] = 0.03;
+    const rec = toRecording(samples48k, 48000);
+    expect(rec.isSilent).toBe(true);
+    expect(() => validateWav(rec.buffer)).toThrow();
+  });
+
+  it("keeps Windows SAPI and 14 Dec 2026 provenance in EN and ID sample notices (B19)", () => {
+    expect(en.report.sampleNotice).toContain("Windows SAPI");
+    expect(en.report.sampleNotice).toContain("14 Dec 2026");
+    expect(id.report.sampleNotice).toContain("Windows SAPI");
+    expect(id.report.sampleNotice).toContain("14 Des 2026");
+  });
 });
 
 describe("WER bars", () => {
@@ -247,5 +295,42 @@ describe("Design token & motion hygiene", () => {
       expect(content, `Raw hex found in ${file}`).not.toMatch(/#[0-9a-fA-F]{6}\b/);
       expect(content, `transition-all found in ${file}`).not.toMatch(/\btransition-all\b|transition:\s*all/);
     }
+  });
+});
+
+describe("Uploaded audio length check", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // A fake <audio> element whose metadata reports the given (estimated) duration.
+  const withEstimatedDuration = (duration: number) => {
+    vi.stubGlobal("window", { setTimeout, clearTimeout });
+    vi.stubGlobal("document", {
+      createElement: () => {
+        const audio: { duration: number; onloadedmetadata?: (() => void) | null } = { duration };
+        Object.defineProperty(audio, "src", {
+          set(value: string) {
+            if (value) queueMicrotask(() => audio.onloadedmetadata?.());
+          },
+        });
+        return audio;
+      },
+    });
+  };
+  const upload = () => decodeAudioFileToWav(new File([new Uint8Array(64)], "answer.mp3", { type: "audio/mpeg" }));
+
+  it("still decodes a file whose estimated length is only a little over 2 minutes", async () => {
+    withEstimatedDuration(130);
+    // No AudioContext in this test, so reaching the decoder shows up as file_decode_failed.
+    await expect(upload()).rejects.toMatchObject({ code: "file_decode_failed" });
+  });
+
+  it("leaves short files to the exact check after decoding", async () => {
+    withEstimatedDuration(3);
+    await expect(upload()).rejects.toMatchObject({ code: "file_decode_failed" });
+  });
+
+  it("refuses a file far over the limit before decoding it", async () => {
+    withEstimatedDuration(600);
+    await expect(upload()).rejects.toMatchObject({ code: "audio_too_long" });
   });
 });

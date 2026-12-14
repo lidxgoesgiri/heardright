@@ -75,6 +75,7 @@ export async function chatGroq(
         signal: s,
       }),
     signal,
+    { maxRetryWaitSec: 12, maxRetries: 2 },
   );
   const remaining = res.headers.get("x-ratelimit-remaining-tokens");
   const parsed = chatCompletion.safeParse(await res.json().catch(() => null));

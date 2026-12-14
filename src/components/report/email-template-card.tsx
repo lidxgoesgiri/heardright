@@ -178,8 +178,8 @@ export function EmailTemplateCard({
         editor
       ) : (
         // No measured score loss: the draft stays folded so the report does not push a review request.
-        <details className="mt-4 border-t border-border-subtle pt-3">
-          <summary className="cursor-pointer text-sm font-medium text-ink transition-colors duration-[160ms] hover:text-pencil">
+        <details className="mt-4 border-t border-border-subtle pt-1">
+          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-ink transition-colors duration-[160ms] hover:text-pencil">
             {t.report.emailOpenDraft}
           </summary>
           <p className="mt-2 text-sm text-ink-muted">{t.report.emailNotNeeded}</p>

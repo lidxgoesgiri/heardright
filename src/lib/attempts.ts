@@ -221,12 +221,12 @@ export async function applyCorrection(session: Session, attemptId: string, body:
   const shown = transcripts.find((t) => t.source === displaySource(transcripts));
   const guard = checkCorrection(normalize(shown?.text ?? ""), refTokens);
 
-  // Each correction is judged afresh: an honest edit after a 422 warning must not keep the rewrite flag.
+  // Each correction is judged afresh: an honest edit after a 422 warning must not keep the rewrite flag,
+  // and a rejected 422 must not write a flag onto an earlier saved correction if the user backs out and reloads.
   const flags = new Set(attempt.flags.filter((f) => f !== "rewrite_confirmed" && f !== "rewrite_suspected"));
   if (guard.suspected) {
     flags.add("rewrite_suspected");
     if (!body.confirmRewrite) {
-      await db.updateAttempt(attempt.id, { flags: [...flags] });
       throw new ApiError(
         422,
         "rewrite_suspected",
@@ -304,6 +304,7 @@ async function gradeOnce(model: string, question: Question, text: string, seed: 
       if (!(e instanceof ProviderError)) throw e;
       if (e.status !== 400) {
         const limited = e.status === 429;
+        if (limited) noteGraderHeadroom(model, 0, e.retryAfterSec ?? 15);
         throw new ApiError(
           limited ? 429 : 502,
           limited ? "rate_limited" : "grader_unavailable",
@@ -431,7 +432,28 @@ export async function gradeAttempt(session: Session, attemptId: string, opts: Gr
       ...(sameText ? [] : [{ version: "heard" as const, seed, text: heardText }]),
     ]);
     const budget = AbortSignal.timeout(GRADING_BUDGET_MS);
-    const scores = await pool(jobs, GRADER_MAX_PARALLEL, (j) => gradeOnce(pick.model, question, j.text, j.seed, budget));
+    let activeModel = pick.model;
+    let scores: GraderScores[];
+    try {
+      scores = await pool(jobs, GRADER_MAX_PARALLEL, (j) => gradeOnce(activeModel, question, j.text, j.seed, budget));
+    } catch (e) {
+      // If the primary hits a 429 TPM ceiling mid-run, restart the whole attempt cleanly on the fallback model
+      // (strictly one model per attempt, never mixed) while enough budget remains.
+      const isRateLimited = e instanceof ApiError && e.code === "rate_limited";
+      const remainingBudgetMs = GRADING_BUDGET_MS - (Date.now() - started);
+      if (isRateLimited && remainingBudgetMs > 15_000) {
+        const nextPick = pickGraderModel(usage);
+        if ("model" in nextPick && nextPick.model !== activeModel) {
+          log("warn", "grader_fallback_on_429", { from: activeModel, to: nextPick.model });
+          activeModel = nextPick.model;
+          scores = await pool(jobs, GRADER_MAX_PARALLEL, (j) => gradeOnce(activeModel, question, j.text, j.seed, budget));
+        } else {
+          throw e;
+        }
+      } else {
+        throw e;
+      }
+    }
 
     const runs: Record<"true" | "heard", Grade[]> = { true: [], heard: [] };
     jobs.forEach((j, k) =>
@@ -439,7 +461,7 @@ export async function gradeAttempt(session: Session, attemptId: string, opts: Gr
         version: j.version,
         run: runs[j.version].length + 1,
         seed: j.seed,
-        model: pick.model,
+        model: activeModel,
         scores: scores[k],
         total: totalOf(scores[k]),
         promptVersion: GRADER_VERSION,
@@ -453,7 +475,7 @@ export async function gradeAttempt(session: Session, attemptId: string, opts: Gr
       alignments,
       heardSource: heard.source,
       runs,
-      graderModel: pick.model,
+      graderModel: activeModel,
       mode: mode.mode,
       email: opts,
     });
@@ -471,9 +493,9 @@ export async function gradeAttempt(session: Session, attemptId: string, opts: Gr
         report,
         gradeMs,
       },
-      pick.model,
+      activeModel,
     );
-    log("info", "attempt_graded", { model: pick.model, verdict: report.verdict, latency_ms: gradeMs });
+    log("info", "attempt_graded", { model: activeModel, verdict: report.verdict, latency_ms: gradeMs });
     return report;
   } catch (e) {
     await db.updateAttempt(attempt.id, { status: "corrected" }).catch(() => {});

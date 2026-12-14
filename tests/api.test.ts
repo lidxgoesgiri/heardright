@@ -18,7 +18,7 @@ import { GET as questions } from "@/app/api/questions/route";
 import { DELETE as deleteSession, PATCH as patchSession } from "@/app/api/sessions/[id]/route";
 import { POST as createSession } from "@/app/api/sessions/route";
 import { db } from "@/lib/db";
-import { resetBreakers } from "@/lib/providers/call";
+import { callProvider, ProviderError, resetBreakers } from "@/lib/providers/call";
 import { resetGraderHeadroom } from "@/lib/quota";
 import {
   attemptCreatedSchema,
@@ -436,6 +436,42 @@ describe("correction, grading and report", () => {
     expect(report.flags).not.toContain("rewrite_suspected");
   });
 
+  it("does not stain an already-saved honest correction when a later 422 rewrite is backed out (B15)", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    await expectShape(await postCorrection(s.token, created.attemptId, { correctedText: CORRECTED }), 200, correctionResultSchema);
+    const rewrite = "Honestly my best project was redesigning the whole onboarding flow for new customers at a fintech startup last summer.";
+    await expectError(await postCorrection(s.token, created.attemptId, { correctedText: rewrite }), 422, "rewrite_suspected");
+    const report = await expectShape(await postGrade(s.token, created.attemptId), 200, reportSchema);
+    expect(report.flags).not.toContain("rewrite_suspected");
+  });
+
+  it("falls back cleanly to the secondary model on a primary 429 without mixing models (B9)", async () => {
+    fake.chat = (user, model) =>
+      model === "openai/gpt-oss-120b"
+        ? { status: 429, headers: { "retry-after": "20" } }
+        : chatOk(JSON.stringify(scoresFor(user)));
+    const s = await newSession();
+    const { report } = await gradedAttempt(s.token);
+    expect(report.graderModel).toBe("qwen/qwen3.8-27b");
+    expect(report.runs.true.length).toBe(3);
+    expect(report.runs.heard.length).toBe(3);
+  });
+
+  it("retries a short primary grader 429 inside budget and completes on the primary model (B9)", async () => {
+    let primaryHits = 0;
+    fake.chat = (user, model) => {
+      if (model === "openai/gpt-oss-120b" && ++primaryHits === 1) {
+        return { status: 429, headers: { "retry-after": "1" } };
+      }
+      return chatOk(JSON.stringify(scoresFor(user)));
+    };
+    const s = await newSession();
+    const { report } = await gradedAttempt(s.token);
+    expect(report.graderModel).toBe("openai/gpt-oss-120b");
+    expect(primaryHits).toBeGreaterThanOrEqual(7);
+  });
+
   it("retries an invalid grader answer once, then answers 502 and leaves the attempt gradable", async () => {
     fake.chat = () => chatOk("not json at all");
     const s = await newSession();
@@ -524,5 +560,37 @@ describe("GET /api/attempts", () => {
     expect(body.attempts[0]).toMatchObject({ questionId: "q2", status: "transcribed", parentAttemptId: null });
     expect(body.attempts[0].verdict).toBeUndefined();
     expect(body.attempts[1]).toMatchObject({ status: "graded", verdict: "meaningful", gap: 2 });
+  });
+});
+
+describe("provider retries", () => {
+  it("reports a rate limit, not an outage, when the retry after a 429 runs out of time", async () => {
+    const ctrl = new AbortController();
+    let calls = 0;
+    const send = (signal: AbortSignal) => {
+      calls++;
+      if (calls === 1) return Promise.resolve(new Response("{}", { status: 429, headers: { "retry-after": "0.1" } }));
+      return new Promise<Response>((_, reject) =>
+        signal.addEventListener("abort", () => reject(new DOMException("The operation was aborted", "AbortError"))),
+      );
+    };
+    setTimeout(() => ctrl.abort(), 1400);
+    const err = await callProvider("test_grader", send, ctrl.signal).catch((e: unknown) => e);
+    expect(calls).toBe(2);
+    expect(err).toBeInstanceOf(ProviderError);
+    expect((err as ProviderError).status).toBe(429);
+  });
+
+  it("retries a 5xx quickly even when the response carries a token-refill header", async () => {
+    let calls = 0;
+    const send = () =>
+      Promise.resolve(
+        ++calls === 1
+          ? new Response("{}", { status: 500, headers: { "x-ratelimit-reset-tokens": "7.5s" } })
+          : new Response("{}", { status: 200 }),
+      );
+    const res = await callProvider("test_engine", send, new AbortController().signal);
+    expect(res.status).toBe(200);
+    expect(calls).toBe(2);
   });
 });
