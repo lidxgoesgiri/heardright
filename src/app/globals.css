@@ -1,0 +1,277 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --canvas: #F6F3EC;
+  --surface: #FFFDF8;
+  --ink: #1B1A17;
+  --ink-muted: #5E5A52;
+  --pencil: #B8321C;
+  --pencil-tint: #F8DDD6;
+  --heard-right: #0E6B57;
+  --heard-right-tint: #E0F2EC;
+  --caution: #875800;
+  --caution-tint: #FBF1DB;
+  --border-input: #8A8478;
+  --border-subtle: #DFD9CD;
+  --focus: #1F5FD1;
+
+  --dur-instant: 90ms;
+  --dur-quick: 160ms;
+  --dur-base: 240ms;
+  --dur-calm: 420ms;
+  --dur-story: 700ms;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --shadow-popover: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+.dark {
+  --canvas: #14130F;
+  --surface: #1E1D19;
+  --ink: #F2EEE5;
+  --ink-muted: #A9A397;
+  --pencil: #FF7A5C;
+  --pencil-tint: #3A1E17;
+  --heard-right: #4CCFAD;
+  --heard-right-tint: #13312A;
+  --caution: #F0B44C;
+  --caution-tint: #332712;
+  --border-input: #6F6A60;
+  --border-subtle: #312F29;
+  --focus: #7AA7FF;
+
+  --shadow-popover: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-pencil: var(--pencil);
+  --color-pencil-tint: var(--pencil-tint);
+  --color-heard-right: var(--heard-right);
+  --color-heard-right-tint: var(--heard-right-tint);
+  --color-caution: var(--caution);
+  --color-caution-tint: var(--caution-tint);
+  --color-border-input: var(--border-input);
+  --color-border-subtle: var(--border-subtle);
+  --color-focus: var(--focus);
+
+  /* shadcn semantic aliases mapped to HeardRight tokens */
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--canvas);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--pencil-tint);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--pencil);
+  --color-destructive-foreground: var(--canvas);
+  --color-border: var(--border-subtle);
+  --color-input: var(--border-input);
+  --color-ring: var(--focus);
+
+  --font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+
+  --radius-control: 6px;
+  --radius-card: 12px;
+  --radius-chip: 999px;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Subtle editorial proof-sheet grid + fine paper grain on canvas */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--border-subtle) 58%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--border-subtle) 58%, transparent) 1px, transparent 1px),
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border-input) 26%, transparent) 1px, transparent 0);
+    background-size: 40px 40px, 40px 40px, 40px 40px;
+    background-position: top center;
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.65) 55%, rgb(0 0 0 / 0.9) 100%);
+  }
+
+  .dark body::before {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--border-subtle) 52%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--border-subtle) 52%, transparent) 1px, transparent 1px),
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border-input) 24%, transparent) 1px, transparent 0);
+    background-size: 40px 40px, 40px 40px, 40px 40px;
+    background-position: top center;
+  }
+
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Fluid editorial typography scale */
+.text-display-xl {
+  font-family: var(--font-serif);
+  font-size: clamp(2.25rem, 5vw, 4.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.text-display {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.text-title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.text-mono-transcript {
+  font-family: var(--font-mono);
+  font-size: clamp(0.9375rem, 1.6vw, 1.0625rem);
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-serif-spoken {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.1875rem, 2.2vw, 1.4375rem);
+  line-height: 1.5;
+}
+
+/* CSS scroll-driven reading progress bar (progressive enhancement, no JS fallback) */
+.reading-progress {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes hr-grow-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .reading-progress {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background-color: var(--pencil);
+      transform-origin: 0 50%;
+      z-index: 60;
+      pointer-events: none;
+      animation: hr-grow-progress auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* Honest shimmer for grading slots (compositor-only transform) */
+@keyframes hr-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.hr-shimmer-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.hr-shimmer-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--border-subtle), transparent);
+  opacity: 0.65;
+  transform: translateX(-100%);
+  animation: hr-shimmer 1.6s var(--ease-standard) infinite;
+}
+
+/* Pulse cue when jumping to a missed term inside the transcript diff */
+@keyframes hr-term-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--pencil);
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.hr-term-pulse {
+  animation: hr-term-pulse 650ms var(--ease-out) 1;
+}
+
+/* Shared-element View Transitions */
+.vt-transcript-strip {
+  view-transition-name: transcript-strip;
+}
+
+::view-transition-old(transcript-strip),
+::view-transition-new(transcript-strip) {
+  height: 100%;
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hr-shimmer-bar::after,
+  .hr-term-pulse {
+    animation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
