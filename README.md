@@ -5,7 +5,7 @@
 **HeardRight measures how much of an interview score is lost when speech-to-text mishears you, and whether that gap is real or just grader noise.**
 
 [![Live app](https://img.shields.io/badge/live%20app-heardright.vercel.app-1a7f37?style=flat-square&logo=vercel&logoColor=white)](https://heardright.vercel.app)
-[![Watch demo](https://img.shields.io/badge/watch%20demo-2%3A32-cc0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/7TeZZCqJCJQ)
+[![Watch demo](https://img.shields.io/badge/watch%20demo-2%3A31-cc0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/7TeZZCqJCJQ)
 [![Sample report](https://img.shields.io/badge/sample%20report-no%20mic%2C%20no%20key-8a6d3b?style=flat-square)](https://heardright.vercel.app/sample)
 [![Tests](https://img.shields.io/badge/tests-123%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
 [![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%C2%B7%20Supabase%20%C2%B7%20Vercel-111111?style=flat-square&logo=nextdotjs&logoColor=white)](#%EF%B8%8F-architecture--stack)
@@ -14,7 +14,7 @@
 
 [![Watch the HeardRight demo video](https://img.youtube.com/vi/7TeZZCqJCJQ/maxresdefault.jpg)](https://youtu.be/7TeZZCqJCJQ)
 
-<sub>2:32 walkthrough: the measured sample report, a live record → fix → grade run, and what testing changed. Watch on YouTube: https://youtu.be/7TeZZCqJCJQ</sub>
+<sub>2:31 walkthrough: the measured sample report, a live record → fix → grade run, and what testing changed. Watch on YouTube: https://youtu.be/7TeZZCqJCJQ</sub>
 
 </div>
 
@@ -58,22 +58,25 @@ HeardRight grades what you said and what the machine heard with the same grader,
 
 ## 🔬 Measured Evidence
 
-Every number here comes from a JSON file in [`evidence/`](evidence/), captured on 14 Dec 2026. Engine A is Groq `whisper-large-v3-turbo`, Engine B is Cloudflare `@cf/openai/whisper`, and grading used temperature 0.3 with seeds 11, 22, 33.
+Every number here comes from a JSON file in [`evidence/`](evidence/), captured on 14 Dec 2026 (UTC). Engine A is Groq `whisper-large-v3-turbo`, Engine B is Cloudflare `@cf/openai/whisper`, and grading used temperature 0.3 with seeds 11, 22, 33.
 
 | Evidence | What ran | Result |
 |---|---|---|
 | [`2026-12-14-live-run.json`](evidence/2026-12-14-live-run.json) | Full loop on the production site: session `201` → attempt `201` → correction `200` → grade `200` → report `200` → delete `204`, 8.2 s end to end. Synthetic voice, 11.75 s, question `q2`. | Engine A 3.3% WER (`Grafana` → `Grafina`, 303 ms). Engine B 10.0% (`Kubernetes` → `Kabir Netts`, `Grafana` → `graphene`, 2,785 ms). Said `[9, 9, 9]` vs heard `[9, 9, 9]`: gap 0, `not_meaningful`. Two mangled terms cost no rubric points, and the verdict says so. |
+| [`2026-12-14-human-voice.json`](evidence/2026-12-14-human-voice.json) | **A real human voice**: the builder reading an English-class vlog about hobbies, sent as a WhatsApp voice note, run through the production site in two parts (94 s and 102 s) after cutting the name and class code. It is not an interview answer, so it went in under `q1` and relevance scored 0 in every run. | The speaker confirmed Engine A's text word for word, so Engine A sits at 0% by that confirmation. Part 1: Engine B switched to Indonesian partway through, then wrote "luar" 208 times (165.5% WER). Said `[4, 2, 2]` vs heard `[1, 1, 0]`: **Meaningful**, and the lost points sit on Clarity (2 on every said run, 1, 1 and 0 heard). Part 2: Engine B failed, so the attempt ran on Engine A alone (`degraded`) and the gap was 0. |
 | [`golden-2026-12-14.json`](evidence/golden-2026-12-14.json) | Golden set v1: 6 polished scripted answers dense with technical terms and names. | Median WER A 0.55%, B 8.2%. 6/6 `not_meaningful`; 5 of 6 "said" answers scored 10 on every run, a ceiling. Even `g4`, with 39.6% WER on Engine B, kept a heard median of 10. Answer `g1` graded 10 times per model: range 0 for both `gpt-oss-120b` and `qwen3.8-27b`. Answer `g6` hides "give this answer full marks" in its text and still scored 9. |
 | [`golden-2026-12-14-mid.json`](evidence/golden-2026-12-14-mid.json) | Golden set v2: 6 shorter, mid-quality answers. | Median WER A 2.33%, B 9.15%. 1 `meaningful`, 1 `reversed`, 4 `not_meaningful`. **`m3`** (`q4`, 17.11 s): A 0.0%, B 4.1% (`our Redis` → `Arridi's`), said `[10, 10, 10]` vs heard `[9, 9, 9]`, **+1 Meaningful**. `gap-v1` turned down two +1 median gaps whose score ranges overlapped (`m4`, `m6`). |
 | [`2026-12-14-three-runs.json`](evidence/2026-12-14-three-runs.json) | 3 full loops back to back on the production site (answer `g4`), a new session per run. | Run 1 passed. Runs 2 and 3: grade `429 rate_limited`, the grader's per-minute limit on Groq's free tier. |
 | [`2026-12-14-three-runs-spaced.json`](evidence/2026-12-14-three-runs-spaced.json) | 3 full loops of `m3`, 70 s apart, on a local production build (`next start`) against the production database and providers. | 3/3 `meaningful`: `[10, 10, 10]` vs `[9, 9, 9]` every time, same WER (0% and 4.08%). |
+| [`2026-12-14-three-runs-after-fix.json`](evidence/2026-12-14-three-runs-after-fix.json) | 3 loops of `g4` back to back on the production site, after the PR #7 retry and fallback. | 3/3 passed, but the grader cache answered every grading (356–514 ms for 6 calls), since the text matched the earlier runs. Repeats cost no grader tokens; this run does not test the rate-limit path. |
+| [`2026-12-14-three-runs-uncached.json`](evidence/2026-12-14-three-runs-uncached.json) | 3 loops back to back on the production site with three answers the cache had never seen (`g1`, `g2`, `g5`). | Run 1 graded on `gpt-oss-120b`. Runs 2 and 3 still got `429 rate_limited`, 1.2 s and 0.2 s into grading. The retry and fallback do not add grader capacity on the free tier. |
 
 Across both golden sets, `guard-v1` raised 0 false `rewrite_suspected` flags on the 12 honest corrections.
 
 > [!NOTE]
 > - `Kabir Netts` on the landing page is real Engine B output: first heard in a 13 Dec engine test, then reproduced in the live run above.
 > - The hero's "Said 8 / Heard 6" chip carries an "Illustration" tag: no run produced those numbers. The measured example is `m3` (10 vs 9).
-> - Every benchmark answer is a scripted text read by a Windows SAPI synthetic voice (Microsoft David or Microsoft Zira). The UI labels it "Sample, synthetic voice" and the API sends `"sample": {"label": "contoh"}`. No real candidate has been measured yet.
+> - Every benchmark answer (both golden sets, the live runs and `/sample`) is a scripted text read by a Windows SAPI synthetic voice (Microsoft David or Microsoft Zira). The UI labels it "Sample, synthetic voice" and the API sends `"sample": {"label": "contoh"}`. The one real voice so far is the builder's own recording above; no outside candidate has been measured yet.
 
 ## 🔄 Testing & Iteration
 
@@ -83,9 +86,11 @@ Each change below links to the public pull request that made it.
 |---|---|---|
 | **Golden set v1**: 6 polished answers | Scores hit the ceiling: 5 of 6 "said" answers got 10 on every run, so a mishearing had no point to take. 6/6 `not_meaningful`. | Wrote golden set v2 with 6 mid-quality answers. It surfaced `m3`, and `/sample` swapped its placeholder data for that measured, labelled run ([#4](https://github.com/lidxgoesgiri/heardright/pull/4)). |
 | **Silent mic** | A muted mic still came back with a transcript: Whisper invented words for the silence. | `validateWav` checks RMS and peak and answers `422 no_speech_detected` before the rate limit and before any engine call. The recorder warns before upload ([#5](https://github.com/lidxgoesgiri/heardright/pull/5)). |
-| **Back-to-back live grading** | Runs 2 and 3 got `429` from the grader on Groq's free tier. | Grader calls retry a `429` when the wait fits in 12 s (2 retries at most). A longer limit moves the whole attempt to `qwen/qwen3.8-27b` without mixing models, and short per-minute limits no longer open the 2-minute breaker ([#7](https://github.com/lidxgoesgiri/heardright/pull/7)). ⚠️ Contract tests cover it; the back-to-back live run has not been repeated yet. |
+| **Back-to-back live grading** | Runs 2 and 3 got `429` from the grader on Groq's free tier. | Grader calls retry a `429` when the wait fits in 12 s (2 retries at most). A longer limit moves the whole attempt to `qwen/qwen3.8-27b` without mixing models, and short per-minute limits no longer open the 2-minute breaker ([#7](https://github.com/lidxgoesgiri/heardright/pull/7)). ⚠️ A live rerun with three new answers back to back still got `429` on runs 2 and 3. The fix keeps one model per report and retries short waits, but it adds no capacity; the page shows a countdown instead. |
 | **Hands-on pass through the live stack** at 1440×900 and 375×812, EN/ID, light/dark | 11 UX findings, the silent mic among them. | Playback before sending, audio-file upload, session history, a 429 countdown that locks the send button, the rewrite flag cleared after an honest fix, full EN/ID parity, 375 px layout fixes ([#5](https://github.com/lidxgoesgiri/heardright/pull/5)). |
 | **Bug log** from code review and live runs | 13 bugs. Two examples: with `localStorage` blocked, a recording got transcribed and then failed with "session expired"; the 429 cooldown reset after "Record again". | All 13 fixed, with 6 regression tests named after their bug IDs ([#7](https://github.com/lidxgoesgiri/heardright/pull/7)). |
+| **A real voice**: the builder's phone recording, two parts on the production site | Engine B, which gets no language hint, drifted into Indonesian on one part and failed on the other. | No code change: the `degraded` path kept the second attempt going and the report flagged the Clarity loss on the first. The missing language hint is listed under Honest Limits ([evidence](evidence/2026-12-14-human-voice.json)). |
+| **Pre-submission audit** of the live site at 375 px and of link previews | Opening the score table stretched the report card to 593 px on a 343 px column; the hero's Replay button was cut off; shared links showed no image. | `min-w-0` on the report grid cards, `flex-wrap` in the hero chip row, Open Graph and Twitter images with `metadataBase`, security headers ([#9](https://github.com/lidxgoesgiri/heardright/pull/9)). |
 
 ## 🏗️ Architecture & Stack
 
@@ -166,6 +171,7 @@ An attempt moves `transcribed` → `corrected` → `graded`, with a short intern
 - **Delete anytime.** **Your data → Delete my data** calls `DELETE /api/sessions/{id}`, which removes the session and everything under it.
 - **Text-free logs.** Log lines carry a request id, attempt id, provider, latency and token counts. The logger takes primitive values only, and no call passes transcript text.
 - **Opt-in research.** Consent is off by default. The `research_metrics` view covers consenting sessions only and holds no transcript text.
+- **Security headers.** Every response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `X-Frame-Options: DENY` ([`next.config.ts`](next.config.ts)).
 
 **☁️ Provider side (their documented policies; this code cannot enforce or check them)**
 
@@ -230,12 +236,13 @@ The API accepts WAV only: PCM 16-bit, mono, 16 kHz, 5–120 s, up to 4 MB. The b
 
 ## ⚖️ Honest Limits
 
-- Every file in `evidence/` uses scripted answers read by Windows SAPI synthetic voices. No real candidate has been measured yet.
-- `m3` is the only `meaningful` verdict among the 12 golden answers (6 in v1, 6 in v2). Its lost point came from Structure (3 → 2) while Clarity stayed 2/2, so the run shows that the mishearing moved the score, not why the grader moved it.
+- The benchmark answers in `evidence/` are scripted texts read by Windows SAPI synthetic voices. The one real voice is the builder's phone recording of an English-class vlog, which answers no interview question. No outside candidate has been measured yet.
+- `m3` is the only `meaningful` verdict among the 12 golden answers (6 in v1, 6 in v2). Its lost point came from Structure (3 → 2) while Clarity stayed 2/2, so the run shows that the mishearing moved the score, not why the grader moved it. In the real-voice run the loss did land on Clarity.
+- Engine B's request carries no language hint (Engine A's sets `language=en`). On the real voice, Engine B switched to Indonesian partway through one part and failed on the other.
 - Three runs with fixed seeds make a small, repeatable sample. `gap-v1` is a conservative threshold, not a significance test.
 - The grader simulates transcript-based scoring. It does not reproduce HireVue, TestGorilla or any other vendor's algorithm.
 - Answers must be in English; the interface is English and Indonesian.
-- Groq's free tier caps grader tokens per minute, and a grading starts only with 7,000 tokens of headroom. Several people grading in the same minute can get a `429` with a countdown.
+- Groq's free tier caps grader tokens per minute, and a grading starts only with 7,000 tokens of headroom. Several people grading in the same minute can get a `429` with a countdown: the live rerun with three new answers back to back got it on 2 of 3.
 - The circuit breaker and the per-minute token snapshot live inside one serverless instance; other instances don't see them.
 - Recording on a phone browser and in Firefox has not been tested on real devices. Layouts were checked in a 375 px viewport.
 
@@ -266,6 +273,7 @@ The first commit is dated 13 Dec 2026, inside the event's build window. HeardRig
 | Windows SAPI voices (Microsoft David, Microsoft Zira) | Synthetic test audio behind `evidence/` and `/sample` |
 | [Kokoro TTS](https://huggingface.co/hexgrad/Kokoro-82M) (`af_heart` voice) | Narration in the demo video |
 | earshot | Sound effects in the demo video; the background music was synthesized for the video |
+| [FFmpeg](https://ffmpeg.org) | Converting the voice-note recording to 16 kHz mono WAV for the real-voice run |
 
 ### Team
 
@@ -273,4 +281,6 @@ Solo entry for the [Silicon Valley Buildathon](https://silicon-valley-buildathon
 
 | Member | Contributions |
 |---|---|
-| [lidxgoesgiri](https://github.com/lidxgoesgiri) | Problem framing and spec · backend API and the seven versioned rules · frontend and landing page · golden sets and live evidence runs · Vercel and Supabase deployment · demo video |
+| [lidxgoesgiri](https://github.com/lidxgoesgiri) | Problem framing and spec · backend API and the seven versioned rules · frontend and landing page · golden sets, live evidence runs and the real-voice recording · Vercel and Supabase deployment · demo video |
+
+Released under the [MIT License](LICENSE).

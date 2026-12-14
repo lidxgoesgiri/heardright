@@ -25,6 +25,7 @@ const instrumentSerif = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://heardright.vercel.app"),
   title: {
     default: "HeardRight — See what automated interview transcripts miss",
     template: "%s · HeardRight",
