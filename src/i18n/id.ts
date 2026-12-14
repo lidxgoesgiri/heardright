@@ -39,7 +39,6 @@ export const id: Dictionary = {
     heardEngineBLabel: "Didengar Mesin B",
     heardEngineALabel: "Didengar Mesin A",
     sampleScoreChip: "Diucapkan 8 / Didengar 6",
-    sampleChipLabel: "Contoh",
     replay: "Putar ulang",
     replaying: "Memutar ulang...",
     heroSaidSnippet:

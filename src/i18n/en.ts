@@ -37,7 +37,6 @@ export const en = {
     heardEngineBLabel: "Heard by Engine B",
     heardEngineALabel: "Heard by Engine A",
     sampleScoreChip: "Said 8 / Heard 6",
-    sampleChipLabel: "Sample",
     replay: "Replay",
     replaying: "Replaying...",
     heroSaidSnippet:
