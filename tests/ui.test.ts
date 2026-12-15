@@ -291,15 +291,24 @@ describe("UI-05: sample report exposes every required reportSchema field", () =>
     }
   });
 
-  it("publishes aggregate first-round counts without per-recording entries", () => {
+  it("publishes aggregate pilot counts and paired post-feedback summary without per-recording text", () => {
     expect(pilot.standaloneAnswers + pilot.joinedAnswers).toBe(pilot.gradedAnswers);
     expect(pilot.filesUsedInFullAnswers + pilot.partialFilesExcludedFromScoring).toBe(pilot.sourceFiles);
     expect(pilot.verdicts).toEqual({ meaningful: 1, not_meaningful: 6, reversed: 1 });
     expect(Object.values(pilot.verdicts).reduce((n, v) => n + v, 0)).toBe(pilot.gradedAnswers);
-    expect(pilot.postFeedbackAttempts).toBe(0);
+    expect(pilot.postFeedbackAttempts).toBe(1);
     expect(pilot.engine_a.referenceWords).toBe(pilot.engine_b.referenceWords);
     expect(Object.values(pilot).some(Array.isArray)).toBe(false);
     expect(JSON.stringify(pilot)).not.toMatch(/\.ogg|WhatsApp|@|"(?:name|file|audio|transcript|text|email|speakerId|attemptId|path)":/i);
+  });
+
+  it("verifies paired before/after volunteer deltas and gap verdicts", () => {
+    const { before, after, delta } = pilot.postFeedbackCase;
+    expect(Math.round((after.werA - before.werA) * 1e4) / 1e4).toBe(delta.werA);
+    expect(Math.round((after.werB - before.werB) * 1e4) / 1e4).toBe(delta.werB);
+    expect(after.gap - before.gap).toBe(delta.gap);
+    expect(judgeGap(before.said, before.heard)).toMatchObject({ gap: before.gap, verdict: before.verdict });
+    expect(judgeGap(after.said, after.heard)).toMatchObject({ gap: after.gap, verdict: after.verdict });
   });
 
   it("validates sample report with label contoh and all required UI sections", () => {

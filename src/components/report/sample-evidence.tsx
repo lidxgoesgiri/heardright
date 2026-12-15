@@ -49,8 +49,19 @@ export function SampleEvidence() {
       </p>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-muted">
         {formatTemplate(copy.pilotLimits, {
+          n: pilot.gradedAnswers,
           a: percent.format(pilot.engine_a.meanWer),
           b: percent.format(pilot.engine_b.meanWer),
+        })}
+      </p>
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink">
+        {formatTemplate(copy.pilotFollowUp, {
+          aBefore: percent.format(pilot.postFeedbackCase.before.werA),
+          aAfter: percent.format(pilot.postFeedbackCase.after.werA),
+          bBefore: percent.format(pilot.postFeedbackCase.before.werB),
+          bAfter: percent.format(pilot.postFeedbackCase.after.werB),
+          heardBefore: pilot.postFeedbackCase.before.heard.join(" · "),
+          heardAfter: pilot.postFeedbackCase.after.heard.join(" · "),
         })}
       </p>
       <p className="mt-2 max-w-3xl text-xs leading-relaxed text-ink-muted">

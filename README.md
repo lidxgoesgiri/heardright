@@ -7,7 +7,7 @@
 [![Live app](https://img.shields.io/badge/live%20app-heardright.vercel.app-1a7f37?style=flat-square&logo=vercel&logoColor=white)](https://heardright.vercel.app)
 [![Watch demo](https://img.shields.io/badge/watch%20demo-2%3A31-cc0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/7TeZZCqJCJQ)
 [![Sample report](https://img.shields.io/badge/sample%20report-no%20mic%2C%20no%20key-8a6d3b?style=flat-square)](https://heardright.vercel.app/sample)
-[![Tests](https://img.shields.io/badge/tests-137%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-138%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
 [![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%C2%B7%20Supabase%20%C2%B7%20Vercel-111111?style=flat-square&logo=nextdotjs&logoColor=white)](#%EF%B8%8F-architecture--stack)
 
 [Demo](https://youtu.be/7TeZZCqJCJQ) · [Try in 2 Min](#-verify-in-2-minutes) · [How It Works](#-how-it-works) · [Measured Evidence](#-measured-evidence) · [Iteration](#-testing--iteration) · [Architecture](#%EF%B8%8F-architecture--stack) · [Privacy](#%EF%B8%8F-privacy--free-tier-resilience) · [Run Locally](#-run-locally--deploy) · [Credits](#-credits--team)
@@ -22,15 +22,27 @@
 
 [Open the sample report](https://heardright.vercel.app/sample) to compare three one-point drops. Only one qualifies. [Inspect the measurements](public/evidence/validation.json) or open the [live JSON](https://heardright.vercel.app/evidence/validation.json).
 
-**Volunteer recordings.** With permission to process the audio and share anonymous totals, we evaluated **8 complete scripted answers** across IT and accounting. Five came in one piece and three needed joining. Of 18 voice messages, 16 formed complete answers. Two partial takes were excluded from scoring. The count is by answer, across seven scripts. We did not count unique speakers.
+**Volunteer recordings.** With permission to process the audio and share anonymous totals, we evaluated **8 initial complete scripted answers** across IT and accounting, plus **1 paired follow-up re-recording** after the speaker read their report. Of 21 voice messages, 16 formed the 8 initial answers (five standalone, three joined), 1 was the paired re-recording, and 4 partial takes (two accounting, two clinical skills) were transcribed and excluded from scoring. Baseline counts are by answer across seven scripts. We did not count unique speakers.
 
-| What the practice grader saw | Answers |
+| What the practice grader saw (8 baseline answers) | Answers |
 |---|---:|
 | The reference beat the machine transcript on every run, with a median gap of at least one point | 1 |
 | No clear drop, including two one-point gaps with overlapping scores | 6 |
 | The machine transcript had a higher median | 1 |
 
-Both engines transcribed all eight answers. Mean word error rate (WER) across answers was **3.96% on Groq** and **3.47% on Cloudflare**. We used the app’s analysis code and live providers outside the web session. AI-assisted reference texts came from listening and the scripts. The speakers have yet to verify them. This initial round measures how the pipeline behaves. We have no paired recordings after feedback. No volunteer audio, transcripts or individual reports are public.
+Both engines transcribed all eight baseline answers. Mean word error rate (WER) across baseline answers was **3.96% on Groq** and **3.47% on Cloudflare**.
+
+**Paired post-feedback re-recording (`n = 1`).** After reading their initial report on an IT incident script (`q4`, 101 reference words), one volunteer re-recorded the same answer slightly slower (52.9 s → 57.8 s). Both engines' WER fell and the heard scores moved from an overlapping one-point median drop to zero gap:
+
+| Metric (same speaker & IT script) | Before report | After report | Change |
+|---|---:|---:|---:|
+| Groq WER (Engine A) | 7.92% | 2.97% | −4.95 pp |
+| Cloudflare WER (Engine B) | 4.95% | 2.97% | −1.98 pp |
+| Said scores (3 runs) | 10 · 10 · 10 | 10 · 10 · 10 | 0 |
+| Heard scores (3 runs, Engine A) | 9 · 9 · 10 | 10 · 10 · 10 | +1 median |
+| Median gap (`gap-v1`) | +1 (`not_meaningful`, overlap) | 0 (`not_meaningful`) | −1 |
+
+We used the app’s analysis code and live providers outside the web session. AI-assisted reference texts came from listening and the scripts; speakers have yet to verify them. The follow-up is a single scripted case study (`n = 1`), not proof of general candidate gain. No volunteer audio, transcripts or individual reports are public.
 
 **Engine B change.** Three matched synthetic answers went through both versions of Engine B. Each answer counts equally in the mean. The [original tests](evidence/golden-2026-12-14.json), [second set](evidence/golden-2026-12-14-mid.json) and [production rerun](evidence/2026-12-15-three-runs-uncached-wait.json) give the following comparison.
 
@@ -49,7 +61,7 @@ Both engines transcribed all eight answers. Mean word error rate (WER) across an
 |---|---|---|---|
 | 👀 | **Sample report**<br>30 s, no setup | Open [`/sample`](https://heardright.vercel.app/sample), then [`/api/health`](https://heardright.vercel.app/api/health). | A labelled synthetic run of `m3` with 0% WER on A and 2.04% on B (2.0% rounded). Scores are 10 · 10 · 10 vs 9 · 9 · 9. Compare the two other examples where ranges overlap. Health shows provider configuration, circuit breakers and daily usage. |
 | 🎙️ | **Live loop**<br>about a minute | Open [`/start`](https://heardright.vercel.app/start), pick a question, record 5–120 s or upload a file, fix only the misheard words, then grade. | Both transcripts with the misheard words marked, three "said" and three "heard" scores on a 6-dot plot, the verdict, up to 3 tips and a human-review email draft. **Your data → Delete my data** wipes the session. The header switches EN/ID and light/dark. |
-| 🧪 | **Offline checks**<br>a few minutes | `npm install && npm run verify` | ESLint, `tsc --noEmit`, 137/137 Vitest tests and `next build`. No API keys or database: the tests run against fake providers and an in-memory database. |
+| 🧪 | **Offline checks**<br>a few minutes | `npm install && npm run verify` | ESLint, `tsc --noEmit`, 138/138 Vitest tests and `next build`. No API keys or database: the tests run against fake providers and an in-memory database. |
 
 > [!TIP]
 > No microphone? **Upload an audio file** takes WAV, MP3, M4A, WebM or OGG (5 s to 2 min, up to 10 MB) and converts it to 16 kHz WAV in your browser. The live site shares a free quota: 5 attempts per hour and 15 per day per IP. The server rejects silent audio before it counts.
@@ -140,7 +152,7 @@ flowchart LR
 | Grader | Groq `openai/gpt-oss-120b`, fallback `qwen/qwen3.8-27b`, one model per attempt |
 | Database | Supabase Postgres: 10 tables and a `research_metrics` view, RLS on every table, secret key on the server only |
 | Hosting | Vercel, functions pinned to `sin1` (Singapore), one daily cron |
-| Testing | Vitest 5 (137 tests), ESLint 9, TypeScript 6 |
+| Testing | Vitest 5 (138 tests), ESLint 9, TypeScript 6 |
 
 ## 📏 Versioned Rules
 
@@ -250,12 +262,12 @@ The API accepts WAV only: PCM 16-bit, mono, 16 kHz, 5–120 s, up to 4 MB. The b
 
 ## 🧪 Tests
 
-`npm run verify` runs `eslint .`, `tsc --noEmit`, `vitest run` and `next build`, with no API keys. Current result: 137/137 tests in 7 files.
+`npm run verify` runs `eslint .`, `tsc --noEmit`, `vitest run` and `next build`, with no API keys. Current result: 138/138 tests in 7 files.
 
 | File | Tests | Covers |
 |---|---:|---|
 | [`tests/api.test.ts`](tests/api.test.ts) | 50 | Contract tests for every endpoint against fake providers and an in-memory database: auth, parallel engines, the Engine B request (English hint, loop guards, legacy raw WAV), one engine down or empty (`degraded`), 429/500/timeout, idempotency, silent audio before the rate limit, per-IP limits, saver and closed modes, the full correct → grade 3×2 → report loop, the rewrite guard, grader rate-limit waits and fallback without mixed models, compare, history |
-| [`tests/ui.test.ts`](tests/ui.test.ts) | 28 | Browser WAV encoder vs. the server validator, client silence check, 10 MB upload cap, term chips, consent drafts, EN/ID dictionary parity, forbidden words in all UI copy, sample report schema and measurement consistency, aggregate pilot counts |
+| [`tests/ui.test.ts`](tests/ui.test.ts) | 29 | Browser WAV encoder vs. the server validator, client silence check, 10 MB upload cap, term chips, consent drafts, EN/ID dictionary parity, forbidden words in all UI copy, sample report schema and measurement consistency, aggregate pilot counts and paired before/after checks |
 | [`tests/text.test.ts`](tests/text.test.ts) | 21 | `norm-v1`, `align-v1` and WER (identical, empty, known S/D/I, tie order), missed keywords, each `guard-v1` threshold exactly at and just past its limit |
 | [`tests/rules.test.ts`](tests/rules.test.ts) | 21 | `gap-v1` verdicts including saver mode, `tips-v2` order and limits, `email-v2`, `grader-v1` output checks and answer markers |
 | [`tests/wav.test.ts`](tests/wav.test.ts) | 10 | WAV validator: format, sample rate, channels, bit depth, length, size, silence |
@@ -264,7 +276,7 @@ The API accepts WAV only: PCM 16-bit, mono, 16 kHz, 5–120 s, up to 4 MB. The b
 
 ## ⚖️ Honest Limits
 
-- The [volunteer evaluation](public/evidence/validation.json) uses eight scripted responses with provisional references. Paired before/after recordings and evidence of candidate benefit remain untested. The builder’s English-class vlog is a separate historical stress test.
+- The [volunteer evaluation](public/evidence/validation.json) uses eight initial scripted responses plus one paired post-feedback re-recording (`n = 1`), all with provisional AI-assisted references not yet verified by speakers. The single follow-up case (whose baseline drop was overlapping) is an early observation, not proof of broad candidate benefit. Four partial takes (two accounting, two clinical skills) were transcribed and excluded from scoring. The builder’s English-class vlog is a separate historical stress test.
 - `m3` was the only `meaningful` loss among the 12 original synthetic answers. A changed rubric mark does not establish a causal explanation. The old vlog lost points on Clarity. Both Redis runs lost a point on Structure.
 - The current engines use the same Whisper model family through different providers. The matched comparison covers just three synthetic answers. The 15 Dec [production rerun](evidence/2026-12-15-three-runs-uncached-wait.json) used the web app. The separate Redis and volunteer runs used live provider calls with the application modules outside a web session.
 - Three runs with fixed seeds make a small, repeatable sample. `gap-v1` is a conservative threshold, not a significance test.

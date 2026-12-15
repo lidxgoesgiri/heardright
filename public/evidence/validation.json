@@ -1,6 +1,6 @@
 {
   "description": "HeardRight practice interview tests. Word error rates are fractions. Scores use the app rubric, not an employer's model.",
-  "analyzedUTC": "2026-12-15T17:04:46.171Z",
+  "analyzedUTC": "2026-12-15T21:21:01.665Z",
   "method": {
     "engineA": "whisper-large-v3-turbo",
     "engineB": "@cf/openai/whisper-large-v3-turbo",
@@ -21,12 +21,12 @@
       "email": "email-v2"
     },
     "selection": "Grade the higher-WER transcript against a reference. Ties favor A. A loss requires a median gap of at least one and no score overlap.",
-    "scope": "Direct provider calls with the application modules for transcription, alignment, grading, and report assembly. No production app session or database for the volunteer batch or the Redis rerun."
+    "scope": "Direct provider calls with the application modules for transcription, alignment, grading, and report assembly. No production app session or database for the volunteer batch, the paired re-recording, or the Redis rerun."
   },
   "volunteerPilot": {
-    "sourceFiles": 18,
-    "filesUsedInFullAnswers": 16,
-    "partialFilesExcludedFromScoring": 2,
+    "sourceFiles": 21,
+    "filesUsedInFullAnswers": 17,
+    "partialFilesExcludedFromScoring": 4,
     "completeAnswers": 8,
     "joinedAnswers": 3,
     "standaloneAnswers": 5,
@@ -35,11 +35,11 @@
       "accounting": 4
     },
     "distinctScripts": 7,
-    "postFeedbackAttempts": 0,
+    "postFeedbackAttempts": 1,
     "consent": "Processing and anonymous summary only.",
-    "preparation": "Converted voice messages to mono 16 kHz PCM. Joined successive parts of three answers in order, trimming two repeated sentence starts. Two extra partial takes were transcribed and excluded from scoring.",
+    "preparation": "Converted voice messages to mono 16 kHz PCM. Joined successive parts of three initial answers in order, trimming two repeated sentence starts. Four partial takes (two accounting, two clinical skills) were transcribed and excluded from scoring. One paired post-feedback re-recording was evaluated separately from baseline averages.",
     "reference": "AI-assisted listening notes from the supplied recordings and scripts, preserving audible departures where possible. No speaker verification. Reading differences and uncertain words can affect WER and scores.",
-    "limits": "Initial scripted readings only. Answer counts do not identify the number of speakers. No assessment of user improvement, real job interviews, or hiring outcomes.",
+    "limits": "Baseline totals cover eight initial scripted readings; the post-feedback comparison is a single paired case study (n=1) whose baseline had an overlapping 1-point drop. Answer counts do not identify the number of speakers. No assessment of real job interviews or hiring outcomes.",
     "engine_a": {
       "transcribed": 8,
       "medianWer": 0.0387,
@@ -65,7 +65,53 @@
       "reversed": 1
     },
     "positiveMedianGapsRejectedForOverlap": 2,
-    "guardFlags": 0
+    "guardFlags": 0,
+    "postFeedbackCase": {
+      "domain": "information technology",
+      "questionId": "q4",
+      "referenceWords": 101,
+      "before": {
+        "audioSeconds": 52.9,
+        "werA": 0.0792,
+        "werB": 0.0495,
+        "said": [
+          10,
+          10,
+          10
+        ],
+        "heard": [
+          9,
+          9,
+          10
+        ],
+        "gap": 1,
+        "verdict": "not_meaningful"
+      },
+      "after": {
+        "audioSeconds": 57.8,
+        "werA": 0.0297,
+        "werB": 0.0297,
+        "said": [
+          10,
+          10,
+          10
+        ],
+        "heard": [
+          10,
+          10,
+          10
+        ],
+        "gap": 0,
+        "verdict": "not_meaningful"
+      },
+      "delta": {
+        "werA": -0.0495,
+        "werB": -0.0198,
+        "gap": -1
+      },
+      "guardFlag": false,
+      "note": "One volunteer re-recorded the same scripted IT answer after seeing their first report. Baseline had a 1-point overlapping median drop (not_meaningful). Single paired case study (n=1); AI-assisted reference not yet speaker-verified; evaluated with app modules outside a web session."
+    }
   },
   "synthetic": {
     "source": "Windows SAPI",
