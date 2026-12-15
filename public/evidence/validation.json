@@ -1,0 +1,228 @@
+{
+  "description": "HeardRight practice interview tests. Word error rates are fractions. Scores use the app rubric, not an employer's model.",
+  "analyzedUTC": "2026-12-15T17:04:46.171Z",
+  "method": {
+    "engineA": "whisper-large-v3-turbo",
+    "engineB": "@cf/openai/whisper-large-v3-turbo",
+    "grader": "openai/gpt-oss-120b",
+    "temperature": 0.3,
+    "seeds": [
+      11,
+      22,
+      33
+    ],
+    "rules": {
+      "norm": "norm-v1",
+      "align": "align-v1",
+      "guard": "guard-v1",
+      "grader": "grader-v1",
+      "gap": "gap-v1",
+      "tips": "tips-v2",
+      "email": "email-v2"
+    },
+    "selection": "Grade the higher-WER transcript against a reference. Ties favor A. A loss requires a median gap of at least one and no score overlap.",
+    "scope": "Direct provider calls with the application modules for transcription, alignment, grading, and report assembly. No production app session or database for the volunteer batch or the Redis rerun."
+  },
+  "volunteerPilot": {
+    "sourceFiles": 18,
+    "filesUsedInFullAnswers": 16,
+    "partialFilesExcludedFromScoring": 2,
+    "completeAnswers": 8,
+    "joinedAnswers": 3,
+    "standaloneAnswers": 5,
+    "domains": {
+      "information technology": 4,
+      "accounting": 4
+    },
+    "distinctScripts": 7,
+    "postFeedbackAttempts": 0,
+    "consent": "Processing and anonymous summary only.",
+    "preparation": "Converted voice messages to mono 16 kHz PCM. Joined successive parts of three answers in order, trimming two repeated sentence starts. Two extra partial takes were transcribed and excluded from scoring.",
+    "reference": "AI-assisted listening notes from the supplied recordings and scripts, preserving audible departures where possible. No speaker verification. Reading differences and uncertain words can affect WER and scores.",
+    "limits": "Initial scripted readings only. Answer counts do not identify the number of speakers. No assessment of user improvement, real job interviews, or hiring outcomes.",
+    "engine_a": {
+      "transcribed": 8,
+      "medianWer": 0.0387,
+      "meanWer": 0.0396,
+      "referenceWords": 836,
+      "substitutions": 26,
+      "deletions": 4,
+      "insertions": 3
+    },
+    "engine_b": {
+      "transcribed": 8,
+      "medianWer": 0.029,
+      "meanWer": 0.0347,
+      "referenceWords": 836,
+      "substitutions": 23,
+      "deletions": 6,
+      "insertions": 0
+    },
+    "gradedAnswers": 8,
+    "verdicts": {
+      "meaningful": 1,
+      "not_meaningful": 6,
+      "reversed": 1
+    },
+    "positiveMedianGapsRejectedForOverlap": 2,
+    "guardFlags": 0
+  },
+  "synthetic": {
+    "source": "Windows SAPI",
+    "kubernetes": {
+      "dateUTC": "2026-12-14",
+      "said": [
+        9,
+        9,
+        9
+      ],
+      "heard": [
+        9,
+        9,
+        9
+      ],
+      "gap": 0
+    },
+    "redis": {
+      "previousB": 0.0408,
+      "currentA": 0,
+      "currentB": 0.0204,
+      "measuredAt": "2026-12-15T16:57:44.589Z",
+      "breakdown": [
+        {
+          "seed": 11,
+          "said": {
+            "relevance": 3,
+            "structure": 3,
+            "specificity": 2,
+            "clarity": 2
+          },
+          "heard": {
+            "relevance": 3,
+            "structure": 2,
+            "specificity": 2,
+            "clarity": 2
+          }
+        },
+        {
+          "seed": 22,
+          "said": {
+            "relevance": 3,
+            "structure": 3,
+            "specificity": 2,
+            "clarity": 2
+          },
+          "heard": {
+            "relevance": 3,
+            "structure": 2,
+            "specificity": 2,
+            "clarity": 2
+          }
+        },
+        {
+          "seed": 33,
+          "said": {
+            "relevance": 3,
+            "structure": 3,
+            "specificity": 2,
+            "clarity": 2
+          },
+          "heard": {
+            "relevance": 3,
+            "structure": 2,
+            "specificity": 2,
+            "clarity": 2
+          }
+        }
+      ]
+    },
+    "paired": {
+      "note": "Same three synthetic scripts, comparing 14 and 15 Dec. Simple means by answer. Redis is a separate rerun.",
+      "answers": [
+        {
+          "id": "g3-android-crashes",
+          "oldB": 0.0482,
+          "newB": 0,
+          "newGap": 0
+        },
+        {
+          "id": "m1-kafka-lag",
+          "oldB": 0.1395,
+          "newB": 0.0698,
+          "newGap": 0
+        },
+        {
+          "id": "m2-memory-leak",
+          "oldB": 0.1579,
+          "newB": 0.0789,
+          "newGap": 0
+        }
+      ],
+      "meanOldB": 0.1152,
+      "meanNewB": 0.0496
+    }
+  },
+  "comparisons": [
+    {
+      "id": "m3",
+      "dateUTC": "2026-12-15",
+      "said": [
+        10,
+        10,
+        10
+      ],
+      "heard": [
+        9,
+        9,
+        9
+      ],
+      "verdict": "meaningful"
+    },
+    {
+      "id": "m4",
+      "dateUTC": "2026-12-14",
+      "said": [
+        10,
+        10,
+        10
+      ],
+      "heard": [
+        9,
+        10,
+        9
+      ],
+      "verdict": "not_meaningful"
+    },
+    {
+      "id": "m6",
+      "dateUTC": "2026-12-14",
+      "said": [
+        10,
+        10,
+        9
+      ],
+      "heard": [
+        9,
+        10,
+        9
+      ],
+      "verdict": "not_meaningful"
+    }
+  ],
+  "providerChecks": [
+    {
+      "model": "openai/gpt-oss-120b",
+      "status": 200,
+      "checkedAt": "2026-12-15T16:53:17.794Z",
+      "dailyRequestLimit": "100",
+      "minuteTokenLimit": "8000"
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "status": 200,
+      "checkedAt": "2026-12-15T16:53:18.080Z",
+      "dailyRequestLimit": "100",
+      "minuteTokenLimit": "8000"
+    }
+  ]
+}

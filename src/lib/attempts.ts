@@ -357,7 +357,7 @@ const runView = (g: Grade) => ({
 
 export type GradeOptions = { company?: string; position?: string; interviewDate?: string };
 
-/** Pure report assembly (gap-v1, tips-v1, email-v2). Used by grading and by the sample report. */
+/** Pure report assembly (gap-v1, tips-v2, email-v2). Used by grading and by the sample report. */
 export function assembleReport(input: {
   attempt: Pick<Attempt, "id" | "questionId" | "audioSeconds" | "flags"> & { parentAttemptId?: string | null };
   transcripts: Transcript[];

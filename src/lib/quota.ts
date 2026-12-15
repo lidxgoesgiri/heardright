@@ -11,11 +11,12 @@ export const CLOSED_AT = 0.95;
 export const NEURONS_PER_AUDIO_MINUTE = 46.64;
 export const GROQ_MIN_BILLED_SEC = 10;
 
-// Free-tier limits checked on 13 Dec 2026 (see README). Daily counters reset at 00:00 UTC.
+// App counters reset at 00:00 UTC. Both Groq grader models advertised 100 requests/day
+// on 15 Dec (public/evidence/validation.json). The provider can refill continuously.
 export const LIMITS = {
   groq_whisper: { requests: 2000, audio_seconds: 28800 },
   cloudflare_whisper: { neurons: 10000 },
-  grader: { requests: 1000, tokens: 200000 },
+  grader: { requests: 100, tokens: 200000 },
 };
 
 export type Mode = "normal" | "saver" | "closed";

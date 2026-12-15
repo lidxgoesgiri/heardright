@@ -407,6 +407,37 @@ describe("POST /api/attempts", () => {
     expect(fake.calls.groq).toBe(0);
   });
 
+  it("exposes both measured grader budgets and starts saving at 80 requests", async () => {
+    const primary = "groq_llm:openai/gpt-oss-120b";
+    memory.setUsage(primary, "requests", 79);
+    const before = await (await call(health, "/api/health")).json();
+    expect(before).toMatchObject({
+      mode: "normal",
+      providers: {
+        grader_primary: { usage: { requests: { used: 79, limit: 100, pct: 79 } } },
+        grader_fallback: { usage: { requests: { used: 0, limit: 100 } } },
+      },
+    });
+    memory.setUsage(primary, "requests", 80);
+    const { report } = await gradedAttempt((await newSession()).token);
+    expect(report).toMatchObject({ mode: "saver", runsPerVersion: 2, graderModel: "openai/gpt-oss-120b" });
+  });
+
+  it("moves the whole report to the fallback after 95 primary requests", async () => {
+    memory.setUsage("groq_llm:openai/gpt-oss-120b", "requests", 95);
+    const { report } = await gradedAttempt((await newSession()).token);
+    expect(report).toMatchObject({ mode: "saver", runsPerVersion: 2, graderModel: "qwen/qwen3.8-27b" });
+    expect(new Set(fake.chatModels)).toEqual(new Set(["qwen/qwen3.8-27b"]));
+  });
+
+  it("leaves the no-quota sample open when both grader request budgets close", async () => {
+    memory.setUsage("groq_llm:openai/gpt-oss-120b", "requests", 95);
+    memory.setUsage("groq_llm:qwen/qwen3.8-27b", "requests", 95);
+    await expectError(await postAttempt((await newSession()).token), 429, "budget_exhausted");
+    await expectShape(await call(demo, "/api/demo/sample"), 200, reportSchema);
+    expect(fake.calls).toEqual({ groq: 0, cloudflare: 0, chat: 0 });
+  });
+
   it("turns engine B off in saver mode when Cloudflare neurons run low", async () => {
     memory.setUsage("cloudflare_whisper", "neurons", 8_200);
     const s = await newSession();

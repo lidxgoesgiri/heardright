@@ -1,6 +1,6 @@
 {
   "label": "contoh",
-  "note": "Measured result: a scripted answer read by a synthetic voice (Windows SAPI), run through both engines and the grader with the same rules on 14 Dec 2026. Not a team or user recording.",
+  "note": "Measured synthetic answer (Windows SAPI), 15 Dec 2026. Both providers ran Whisper large-v3-turbo. This is a practice rubric, not an employer score.",
   "attemptId": "sample",
   "questionId": "q4",
   "audioSeconds": 17.11,
@@ -21,7 +21,7 @@
   "corrected": "One mistake I made was pushing a Terraform change without checking the plan. It removed a security group in AWS and our Redis cache was unreachable for twenty minutes. I said it was my fault, I restored it, and now I always read the plan in the pull request.",
   "transcripts": {
     "engine_a": "One mistake I made was pushing a terraform change without checking the plan. It removed a security group in AWS and our REDI's cache was unreachable for 20 minutes. I said it was my fault, I restored it, and now I always read the plan in the pull request.",
-    "engine_b": "One mistake I made was pushing a terraform change without checking the plan. It removed a security group in AWS and Arridi's cache was unreachable for 20 minutes. I said it was my fault, I restored it, and now I always read the plan in the pull request."
+    "engine_b": "One mistake I made was pushing a terraform change without checking the plan. It removed a security group in AWS and our Reedy's cache was unreachable for 20 minutes. I said it was my fault, I restored it, and now I always read the plan in the pull request."
   },
   "graderModel": "openai/gpt-oss-120b",
   "grades": {
@@ -31,13 +31,6 @@
         "structure": 3,
         "specificity": 2,
         "clarity": 2,
-        "reason": "Directly answers, clear story with situation, action, result, and concrete details."
-      },
-      {
-        "relevance": 3,
-        "structure": 3,
-        "specificity": 2,
-        "clarity": 2,
         "reason": "Directly answers, clear story with situation, action, result, concrete details, easy to understand."
       },
       {
@@ -46,6 +39,13 @@
         "specificity": 2,
         "clarity": 2,
         "reason": "Directly answers, clear story with situation, action, result, concrete details, easy to understand."
+      },
+      {
+        "relevance": 3,
+        "structure": 3,
+        "specificity": 2,
+        "clarity": 2,
+        "reason": "Directly answers, clear story with situation, action, result, includes concrete details and lesson."
       }
     ],
     "heard": [
@@ -54,21 +54,21 @@
         "structure": 2,
         "specificity": 2,
         "clarity": 2,
-        "reason": "Answer addresses question, gives clear situation-action-result, includes concrete example and outcome, and is understandable."
+        "reason": "Answer directly addresses the question with a clear example, outlines actions taken and lesson learned, and is understandable."
       },
       {
         "relevance": 3,
         "structure": 2,
         "specificity": 2,
         "clarity": 2,
-        "reason": "Answer directly addresses the mistake, gives clear situation, action and lesson, includes concrete details, and is understandable."
+        "reason": "Directly answers, gives clear situation-action-result, includes concrete details, and is easy to understand."
       },
       {
         "relevance": 3,
         "structure": 2,
         "specificity": 2,
         "clarity": 2,
-        "reason": "Clear example of mistake, responsibility, and lesson; organized but brief structure."
+        "reason": "Answer directly addresses the question with a clear example, outlines actions taken and lesson learned, and is understandable."
       }
     ]
   }

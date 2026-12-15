@@ -2,38 +2,63 @@
 
 # HeardRight
 
-**HeardRight measures how much of an interview score is lost when speech-to-text mishears you, and whether that gap is real or just grader noise.**
+**HeardRight checks whether a transcription error changes your practice interview score. It shows every grading run so you can see when the scores overlap.**
 
 [![Live app](https://img.shields.io/badge/live%20app-heardright.vercel.app-1a7f37?style=flat-square&logo=vercel&logoColor=white)](https://heardright.vercel.app)
 [![Watch demo](https://img.shields.io/badge/watch%20demo-2%3A31-cc0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/7TeZZCqJCJQ)
 [![Sample report](https://img.shields.io/badge/sample%20report-no%20mic%2C%20no%20key-8a6d3b?style=flat-square)](https://heardright.vercel.app/sample)
-[![Tests](https://img.shields.io/badge/tests-130%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-137%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
 [![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%C2%B7%20Supabase%20%C2%B7%20Vercel-111111?style=flat-square&logo=nextdotjs&logoColor=white)](#%EF%B8%8F-architecture--stack)
 
 [Demo](https://youtu.be/7TeZZCqJCJQ) · [Try in 2 Min](#-verify-in-2-minutes) · [How It Works](#-how-it-works) · [Measured Evidence](#-measured-evidence) · [Iteration](#-testing--iteration) · [Architecture](#%EF%B8%8F-architecture--stack) · [Privacy](#%EF%B8%8F-privacy--free-tier-resilience) · [Run Locally](#-run-locally--deploy) · [Credits](#-credits--team)
 
 [![Watch the HeardRight demo video](https://img.youtube.com/vi/7TeZZCqJCJQ/maxresdefault.jpg)](https://youtu.be/7TeZZCqJCJQ)
 
-<sub>2:31 walkthrough: the measured sample report, a live record → fix → grade run, and what testing changed. Watch on YouTube: https://youtu.be/7TeZZCqJCJQ</sub>
+<sub>The 2:31 walkthrough and original gallery show the earlier build. The current sample reruns Redis on the updated Engine B and includes anonymous volunteer results.</sub>
 
 </div>
+
+## What changed after testing
+
+[Open the sample report](https://heardright.vercel.app/sample) to compare three one-point drops. Only one qualifies. [Inspect the measurements](public/evidence/validation.json) or open the [live JSON](https://heardright.vercel.app/evidence/validation.json).
+
+**Volunteer recordings.** With permission to process the audio and share anonymous totals, we evaluated **8 complete scripted answers** across IT and accounting. Five came in one piece and three needed joining. Of 18 voice messages, 16 formed complete answers. Two partial takes were excluded from scoring. The count is by answer, across seven scripts. We did not count unique speakers.
+
+| What the practice grader saw | Answers |
+|---|---:|
+| The reference beat the machine transcript on every run, with a median gap of at least one point | 1 |
+| No clear drop, including two one-point gaps with overlapping scores | 6 |
+| The machine transcript had a higher median | 1 |
+
+Both engines transcribed all eight answers. Mean word error rate (WER) across answers was **3.96% on Groq** and **3.47% on Cloudflare**. We used the app’s analysis code and live providers outside the web session. AI-assisted reference texts came from listening and the scripts. The speakers have yet to verify them. This initial round measures how the pipeline behaves. We have no paired recordings after feedback. No volunteer audio, transcripts or individual reports are public.
+
+**Engine B change.** Three matched synthetic answers went through both versions of Engine B. Each answer counts equally in the mean. The [original tests](evidence/golden-2026-12-14.json), [second set](evidence/golden-2026-12-14-mid.json) and [production rerun](evidence/2026-12-15-three-runs-uncached-wait.json) give the following comparison.
+
+| Windows SAPI answer | 14 Dec WER · Whisper | 15 Dec WER · large-v3-turbo | New score gap |
+|---|---:|---:|---:|
+| Android crashes | 4.82% | 0.00% | 0 |
+| Kafka lag | 13.95% | 6.98% | 0 |
+| Memory leak | 15.79% | 7.89% | 0 |
+| **Mean** | **11.52%** | **4.96%** | **0** |
+
+**Redis is a separate synthetic test.** The old engine wrote `our Redis` as `Arridi's` (4.08% WER). On 15 Dec the replacement wrote `Redis` as `Reedy's` (2.04%). Both times the grader scored the reference 10/10 and the transcript 9/10 in all three runs. Structure fell from 3 to 2. Clarity stayed at 2. The [current sample](src/data/demo-attempt.json) shows what changed on the rubric. It cannot establish why the grader changed that mark.
 
 ## ⚡ Verify in 2 Minutes
 
 | | Path | Do this | You should see |
 |---|---|---|---|
-| 👀 | **Sample report**<br>30 s, no setup | Open [`/sample`](https://heardright.vercel.app/sample), then [`/api/health`](https://heardright.vercel.app/api/health). | A measured run of answer `m3`: Engine A 0.0% WER, Engine B 4.1% (`our Redis` → `Arridi's`), said 10 · 10 · 10 vs heard 9 · 9 · 9, verdict **Meaningful (+1)**, tagged "Sample, synthetic voice". Health shows each provider's config, breaker state and today's quota use, never a key. |
+| 👀 | **Sample report**<br>30 s, no setup | Open [`/sample`](https://heardright.vercel.app/sample), then [`/api/health`](https://heardright.vercel.app/api/health). | A labelled synthetic run of `m3` with 0% WER on A and 2.04% on B (2.0% rounded). Scores are 10 · 10 · 10 vs 9 · 9 · 9. Compare the two other examples where ranges overlap. Health shows provider configuration, circuit breakers and daily usage. |
 | 🎙️ | **Live loop**<br>about a minute | Open [`/start`](https://heardright.vercel.app/start), pick a question, record 5–120 s or upload a file, fix only the misheard words, then grade. | Both transcripts with the misheard words marked, three "said" and three "heard" scores on a 6-dot plot, the verdict, up to 3 tips and a human-review email draft. **Your data → Delete my data** wipes the session. The header switches EN/ID and light/dark. |
-| 🧪 | **Offline checks**<br>a few minutes | `npm install && npm run verify` | ESLint, `tsc --noEmit`, 130/130 Vitest tests and `next build`. No API keys or database: the tests run against fake providers and an in-memory database. |
+| 🧪 | **Offline checks**<br>a few minutes | `npm install && npm run verify` | ESLint, `tsc --noEmit`, 137/137 Vitest tests and `next build`. No API keys or database: the tests run against fake providers and an in-memory database. |
 
 > [!TIP]
 > No microphone? **Upload an audio file** takes WAV, MP3, M4A, WebM or OGG (5 s to 2 min, up to 10 MB) and converts it to 16 kHz WAV in your browser. The live site shares a free quota: 5 attempts per hour and 15 per day per IP. The server rejects silent audio before it counts.
 
 ## 🎯 Why HeardRight Exists
 
-When an AI screen grades a spoken answer from its transcript, the grader reads every transcription error as if you said it. In our own test runs, speech-to-text wrote `Kubernetes` as `Kabir Netts` and `our Redis` as `Arridi's`. If your score drops after a mishearing like that, three suspects remain: a weak answer, the mishearing, or the grader's own randomness. You can't see which one cost you the point.
+A practice interviewer that grades text sees the words in the transcript. In [one test](evidence/2026-12-14-live-run.json), it read `Kabir Netts` where the speaker said `Kubernetes`. The error looked serious. Both texts scored 9/10 every time.
 
-HeardRight grades what you said and what the machine heard with the same grader, rubric and seeds, and reports a gap only when it beats the grader's noise.
+HeardRight holds the question, model, rubric and seeds fixed. It compares the corrected answer with the transcript that has more word errors. The report shows when a lower median survives the variation between runs.
 
 > [!IMPORTANT]
 > HeardRight never scores how you sound. It measures how speech-to-text mishears you. Unit tests fail if any tip or UI string, in English or Indonesian, mentions accent or pronunciation.
@@ -45,7 +70,7 @@ HeardRight grades what you said and what the machine heard with the same grader,
 3. **Guarded correction** `POST /api/attempts/{id}/correction`: you fix only the misheard words in Engine A's transcript. `guard-v1` answers `422 rewrite_suspected` when the edit looks like a new answer, until you confirm.
 4. **Alignment and missed terms**: `norm-v1` and `align-v1` give each engine's WER against your text, per-word edits for highlighting, and the key terms it missed (the question's rubric terms, up to 10 terms you add, every number).
 5. **3×2 controlled grading** `POST /api/attempts/{id}/grade`: `openai/gpt-oss-120b` scores "what you said" and "what the machine heard" (the engine with the higher WER) three times each, with one rubric (`grader-v1`), temperature 0.3 and seeds 11, 22, 33. A per-minute rate limit is waited out on the same model while the 50 s grading budget allows; a longer one moves the whole attempt to `qwen/qwen3.8-27b`, so a report never mixes models.
-6. **Noise-gated verdict**: `gap-v1` calls the gap **Meaningful** only when the median gap is at least 1 point and every "said" score beats every "heard" score. The report adds up to 3 tips (`tips-v1`), a human-review email draft (`email-v2`) and, after a re-recording, a before/after view.
+6. **Noise-gated verdict**: `gap-v1` calls the gap **Meaningful** only when the median gap is at least 1 point and every "said" score beats every "heard" score. The report adds up to 3 tips (`tips-v2`), a human-review email draft (`email-v2`) and, after a re-recording, a before/after view.
 
 | Route | What you get |
 |---|---|
@@ -58,7 +83,7 @@ HeardRight grades what you said and what the machine heard with the same grader,
 
 ## 🔬 Measured Evidence
 
-Every number here comes from a JSON file in [`evidence/`](evidence/), captured on 14–15 Dec 2026 (UTC). Engine A is Groq `whisper-large-v3-turbo`. Engine B is Cloudflare `@cf/openai/whisper` in the 14 Dec app runs; the `engine-b-turbo` row tests its replacement, `@cf/openai/whisper-large-v3-turbo`, which the 15 Dec rerun uses. Grading used temperature 0.3 with seeds 11, 22, 33.
+The [anonymous summary and current sample](public/evidence/validation.json) extend the [14–15 Dec 2026 records](evidence/). Dates are UTC. Engine A is Groq `whisper-large-v3-turbo`. The 14 Dec app runs used Cloudflare `@cf/openai/whisper` as Engine B. The `engine-b-turbo` test and 15 Dec reruns used `@cf/openai/whisper-large-v3-turbo`. Grading used temperature 0.3 and seeds 11, 22, 33.
 
 | Evidence | What ran | Result |
 |---|---|---|
@@ -78,12 +103,12 @@ Across both golden sets, `guard-v1` raised 0 false `rewrite_suspected` flags on 
 
 > [!NOTE]
 > - `Kabir Netts` on the landing page is real Engine B output: first heard in a 13 Dec engine test, then reproduced in the live run above.
-> - The hero's "Said 8 / Heard 6" chip carries an "Illustration" tag: no run produced those numbers. The measured example is `m3` (10 vs 9).
-> - Every benchmark answer (both golden sets, the live runs and `/sample`) is a scripted text read by a Windows SAPI synthetic voice (Microsoft David or Microsoft Zira). The UI labels it "Sample, synthetic voice" and the API sends `"sample": {"label": "contoh"}`. The one real voice so far is the builder's own recording above; no outside candidate has been measured yet.
+> - The hero now shows the measured 9 vs 9 from that synthetic run. The other explanatory diagrams remain illustrations.
+> - The golden sets, the three-answer comparison and `/sample` use Windows SAPI synthetic voices. The sample API returns `"sample": {"label": "contoh"}`. Volunteer data appears only as aggregate measurements, separate from the builder’s historical voice tests.
 
 ## 🔄 Testing & Iteration
 
-Each change below links to the public pull request that made it.
+The original fixes below link to their public pull requests. The latest [sample and volunteer findings](public/evidence/validation.json) prompted a more specific practice tip. The sample used to suggest expanding an abbreviation when the missed word was Redis. It now asks the speaker to explain the term’s role, record again and inspect the transcript. [Regression test](tests/rules.test.ts).
 
 | What we tested | What broke or surfaced | What changed |
 |---|---|---|
@@ -92,7 +117,7 @@ Each change below links to the public pull request that made it.
 | **Back-to-back live grading** | Runs 2 and 3 got `429` from the grader on Groq's free tier. | Grader calls retry a `429` when the wait fits in 12 s (2 retries at most). A longer limit moves the whole attempt to `qwen/qwen3.8-27b` without mixing models, and short per-minute limits no longer open the 2-minute breaker ([#7](https://github.com/lidxgoesgiri/heardright/pull/7)). A live rerun with three new answers back to back still got `429` on runs 2 and 3: a per-instance headroom check sent run 2 to `qwen3.8-27b`, whose output cap stopped it after 3 calls ([probe](evidence/2026-12-14-groq-limits-probe.json)). Grading now waits out a `429` on the same model while the 50 s budget allows ([#10](https://github.com/lidxgoesgiri/heardright/pull/10)). Rerun with three more new answers: 3/3 graded on `gpt-oss-120b`, the third after 21.6 s of grading that included the waits ([evidence](evidence/2026-12-15-three-runs-uncached-wait.json)). |
 | **Hands-on pass through the live stack** at 1440×900 and 375×812, EN/ID, light/dark | 11 UX findings, the silent mic among them. | Playback before sending, audio-file upload, session history, a 429 countdown that locks the send button, the rewrite flag cleared after an honest fix, full EN/ID parity, 375 px layout fixes ([#5](https://github.com/lidxgoesgiri/heardright/pull/5)). |
 | **Bug log** from code review and live runs | 13 bugs. Two examples: with `localStorage` blocked, a recording got transcribed and then failed with "session expired"; the 429 cooldown reset after "Record again". | All 13 fixed, with 6 regression tests named after their bug IDs ([#7](https://github.com/lidxgoesgiri/heardright/pull/7)). |
-| **A real voice**: the builder's own recordings (a vlog in two parts, then three scripted interview answers) on the production site | Engine B (`@cf/openai/whisper`, no language hint) broke on all five: it failed twice and drifted into Indonesian three times, twice looping on one word. | Engine B moved to `whisper-large-v3-turbo` with an English hint, voice-activity filtering and `condition_on_previous_text: false`. An engine that returns nothing while the other hears speech now counts as failed instead of being graded. Called directly on the same recordings: English, no loops, 4 of 4 ([#11](https://github.com/lidxgoesgiri/heardright/pull/11), [evidence](evidence/2026-12-14-engine-b-turbo.json)). The 15 Dec production rerun on the merged build ran 3/3 through the app with no loops or degraded fallbacks ([evidence](evidence/2026-12-15-three-runs-uncached-wait.json)); a full graded real-voice rerun through the app is next. |
+| **A real voice**: the builder's own recordings (a vlog in two parts, then three scripted interview answers) on the production site | Engine B (`@cf/openai/whisper`, no language hint) broke on all five: it failed twice and drifted into Indonesian three times, twice looping on one word. | Engine B moved to `whisper-large-v3-turbo` with an English hint, voice-activity filtering and `condition_on_previous_text: false`. An engine that returns nothing while the other hears speech now counts as failed instead of being graded. Called directly on the same recordings: English, no loops, 4 of 4 ([#11](https://github.com/lidxgoesgiri/heardright/pull/11), [evidence](evidence/2026-12-14-engine-b-turbo.json)). The 15 Dec production rerun on the merged build ran 3/3 through the app with no loops or degraded fallbacks ([evidence](evidence/2026-12-15-three-runs-uncached-wait.json)). The new volunteer pilot used provider calls outside a web session. |
 | **Pre-submission audit** of the live site at 375 px and of link previews | Opening the score table stretched the report card to 593 px on a 343 px column; the hero's Replay button was cut off; shared links showed no image. | `min-w-0` on the report grid cards, `flex-wrap` in the hero chip row, Open Graph and Twitter images with `metadataBase`, security headers ([#9](https://github.com/lidxgoesgiri/heardright/pull/9)). |
 
 ## 🏗️ Architecture & Stack
@@ -115,7 +140,7 @@ flowchart LR
 | Grader | Groq `openai/gpt-oss-120b`, fallback `qwen/qwen3.8-27b`, one model per attempt |
 | Database | Supabase Postgres: 10 tables and a `research_metrics` view, RLS on every table, secret key on the server only |
 | Hosting | Vercel, functions pinned to `sin1` (Singapore), one daily cron |
-| Testing | Vitest 5 (130 tests), ESLint 9, TypeScript 6 |
+| Testing | Vitest 5 (137 tests), ESLint 9, TypeScript 6 |
 
 ## 📏 Versioned Rules
 
@@ -131,7 +156,7 @@ Each stored report lists the rule versions that produced it (`ruleVersions`), an
 | `guard-v1` | Flags a correction when more than 35% of the shown words changed, more than 6 words were inserted in a row, or the length changed by more than 30%. |
 | `grader-v1` | Rubric 0–10: relevance 0–3, structure 0–3, specificity 0–2, transcript clarity 0–2. The answer sits inside `<answer>` markers as data, with angle brackets stripped. Output must match a JSON schema, and the server recomputes the total. |
 | `gap-v1` | **Meaningful** needs a median gap of at least 1 point and the lowest "said" score above the highest "heard" score. A heard median at least 1 point higher is `reversed`. Anything else is `not_meaningful`. |
-| `tips-v1` | Ordered rules, at most 3 tips: say the full term, then the abbreviation; say numbers with their units; spell uncommon names; pause before key terms when errors cluster in speech faster than 3.2 words/s; ask for a human review when the gap is meaningful; focus on content when the engines did well (heard WER under 5%). |
+| `tips-v2` | Up to three tips. Put a missed term in context and check it on a new recording, give units for numbers, spell uncommon names, pause before key terms when errors cluster above 3.2 words/s, ask for human review for a meaningful gap, or focus on content when heard WER is under 5%. |
 | `email-v2` | A fixed human-review request with company, position, date, the mishearing rate and up to 3 missed terms. A WER that rounds to 0% never appears as a percentage. Not legal advice. |
 
 </details>
@@ -197,7 +222,7 @@ An attempt moves `transcribed` → `corrected` → `graded`, with a short intern
 - **Retries.** Grader calls retry a `429`, `5xx` or network error up to 2 times when the wait fits in 12 s; engine calls retry once when the wait fits in 3 s. Three hard failures in a row open a 2-minute circuit breaker. Rate limits with a wait of 60 s or less don't count toward it.
 - **Rate limits.** 5 attempts per hour and 15 per day per hashed IP (override with `HEARDRIGHT_ATTEMPTS_PER_HOUR` and `HEARDRIGHT_ATTEMPTS_PER_DAY`), 20 requests per minute per session.
 - **Grader cache.** The same model, rubric version, question, text and seed reuse a stored score for 7 days.
-- **Daily budgets** in `usage_daily`, reset at 00:00 UTC: Groq Whisper 2,000 requests and 28,800 audio seconds; Cloudflare 10,000 neurons; each grader model 1,000 requests and 200,000 tokens. [`/api/health`](https://heardright.vercel.app/api/health) shows today's use.
+- **Daily budgets** reset at 00:00 UTC in `usage_daily`. Groq Whisper has a budget of 2,000 requests and 28,800 audio seconds. Cloudflare has 10,000 neurons. The app allows 100 requests and 200,000 tokens per grader model. Both [15 Dec header checks](public/evidence/validation.json) showed 100 requests per day and 8,000 tokens per minute. The [health endpoint](https://heardright.vercel.app/api/health) tracks application usage. Provider refill, other clients, tests outside the app and concurrent requests can make remaining capacity differ.
 
 </details>
 
@@ -225,27 +250,27 @@ The API accepts WAV only: PCM 16-bit, mono, 16 kHz, 5–120 s, up to 4 MB. The b
 
 ## 🧪 Tests
 
-`npm run verify` runs `eslint .`, `tsc --noEmit`, `vitest run` and `next build`, with no API keys. Current result: 130/130 tests in 7 files.
+`npm run verify` runs `eslint .`, `tsc --noEmit`, `vitest run` and `next build`, with no API keys. Current result: 137/137 tests in 7 files.
 
 | File | Tests | Covers |
 |---|---:|---|
-| [`tests/api.test.ts`](tests/api.test.ts) | 47 | Contract tests for every endpoint against fake providers and an in-memory database: auth, parallel engines, the Engine B request (English hint, loop guards, legacy raw WAV), one engine down or empty (`degraded`), 429/500/timeout, idempotency, silent audio before the rate limit, per-IP limits, saver and closed modes, the full correct → grade 3×2 → report loop, the rewrite guard, grader rate-limit waits and fallback without mixed models, compare, history |
-| [`tests/ui.test.ts`](tests/ui.test.ts) | 25 | Browser WAV encoder vs. the server validator, client silence check, 10 MB upload cap, term chips, consent drafts, EN/ID dictionary parity, forbidden words in all UI copy, sample report schema |
+| [`tests/api.test.ts`](tests/api.test.ts) | 50 | Contract tests for every endpoint against fake providers and an in-memory database: auth, parallel engines, the Engine B request (English hint, loop guards, legacy raw WAV), one engine down or empty (`degraded`), 429/500/timeout, idempotency, silent audio before the rate limit, per-IP limits, saver and closed modes, the full correct → grade 3×2 → report loop, the rewrite guard, grader rate-limit waits and fallback without mixed models, compare, history |
+| [`tests/ui.test.ts`](tests/ui.test.ts) | 28 | Browser WAV encoder vs. the server validator, client silence check, 10 MB upload cap, term chips, consent drafts, EN/ID dictionary parity, forbidden words in all UI copy, sample report schema and measurement consistency, aggregate pilot counts |
 | [`tests/text.test.ts`](tests/text.test.ts) | 21 | `norm-v1`, `align-v1` and WER (identical, empty, known S/D/I, tie order), missed keywords, each `guard-v1` threshold exactly at and just past its limit |
-| [`tests/rules.test.ts`](tests/rules.test.ts) | 20 | `gap-v1` verdicts including saver mode, `tips-v1` order and limits, `email-v2`, `grader-v1` output checks and answer markers |
+| [`tests/rules.test.ts`](tests/rules.test.ts) | 21 | `gap-v1` verdicts including saver mode, `tips-v2` order and limits, `email-v2`, `grader-v1` output checks and answer markers |
 | [`tests/wav.test.ts`](tests/wav.test.ts) | 10 | WAV validator: format, sample rate, channels, bit depth, length, size, silence |
 | [`tests/hints.test.ts`](tests/hints.test.ts) | 5 | Engine A/B disagreement hints in the correction editor |
 | [`tests/schema.test.ts`](tests/schema.test.ts) | 2 | The migration seeds the same question bank the API serves; RLS is on for all 10 tables |
 
 ## ⚖️ Honest Limits
 
-- The benchmark answers in `evidence/` are scripted texts read by Windows SAPI synthetic voices. The one real voice is the builder's phone recording of an English-class vlog, which answers no interview question. No outside candidate has been measured yet.
-- `m3` is the only `meaningful` verdict among the 12 golden answers (6 in v1, 6 in v2). Its lost point came from Structure (3 → 2) while Clarity stayed 2/2, so the run shows that the mishearing moved the score, not why the grader moved it. In the real-voice run the loss did land on Clarity.
-- Engine A and Engine B now run the same Whisper family (large-v3-turbo) on two providers, so they disagree less than the older pair did. All 14 Dec app runs in `evidence/` (including `/sample`) used the older Engine B, `@cf/openai/whisper`; only the 15 Dec uncached rerun ([`2026-12-15-three-runs-uncached-wait.json`](evidence/2026-12-15-three-runs-uncached-wait.json)) ran through the app on `@cf/openai/whisper-large-v3-turbo`.
+- The [volunteer evaluation](public/evidence/validation.json) uses eight scripted responses with provisional references. Paired before/after recordings and evidence of candidate benefit remain untested. The builder’s English-class vlog is a separate historical stress test.
+- `m3` was the only `meaningful` loss among the 12 original synthetic answers. A changed rubric mark does not establish a causal explanation. The old vlog lost points on Clarity. Both Redis runs lost a point on Structure.
+- The current engines use the same Whisper model family through different providers. The matched comparison covers just three synthetic answers. The 15 Dec [production rerun](evidence/2026-12-15-three-runs-uncached-wait.json) used the web app. The separate Redis and volunteer runs used live provider calls with the application modules outside a web session.
 - Three runs with fixed seeds make a small, repeatable sample. `gap-v1` is a conservative threshold, not a significance test.
 - The grader simulates transcript-based scoring. It does not reproduce HireVue, TestGorilla or any other vendor's algorithm.
 - Answers must be in English; the interface is English and Indonesian.
-- Groq's free tier caps each grader model per minute and per day: 8,000 tokens per minute, 100 requests per day refilled at one every 14.4 minutes, and for `qwen/qwen3.8-27b` 1,000 output tokens per minute ([probe](evidence/2026-12-14-groq-limits-probe.json)). The app's daily budget assumes 1,000 grader requests, so a busy day ends in `429` countdowns before saver mode starts. A grading waits out a per-minute limit while its 50 s budget allows; when the wait does not fit, the page shows a `429` countdown. Before this wait, three new answers back to back got the countdown on 2 of 3; with it, 3 of 3 graded, the third after 21.6 s ([evidence](evidence/2026-12-15-three-runs-uncached-wait.json)). More people grading in the same minute can still run past the 50 s budget.
+- A [Groq probe](evidence/2026-12-14-groq-limits-probe.json) found a separate 1,000 output-token/minute cap on the fallback. A wait that exceeds the 50 s grading budget can still cause a `429` countdown. Two of three new answers initially hit the limit. After a change to wait out short cooldowns, [all three in a later run](evidence/2026-12-15-three-runs-uncached-wait.json) graded, the last in 21.6 seconds. This is a small sequential test.
 - The circuit breaker and the grader cooldowns live inside one serverless instance; other instances don't see them.
 - Recording on a phone browser and in Firefox has not been tested on real devices. Layouts were checked in a 375 px viewport.
 
@@ -276,7 +301,7 @@ The first commit is dated 13 Dec 2026, inside the event's build window. HeardRig
 | Windows SAPI voices (Microsoft David, Microsoft Zira) | Synthetic test audio behind `evidence/` and `/sample` |
 | [Kokoro TTS](https://huggingface.co/hexgrad/Kokoro-82M) (`af_heart` voice) | Narration in the demo video |
 | earshot | Sound effects in the demo video; the background music was synthesized for the video |
-| [FFmpeg](https://ffmpeg.org) | Converting the voice-note recording to 16 kHz mono WAV for the real-voice run |
+| [FFmpeg](https://ffmpeg.org) | Voice message conversion to 16 kHz mono PCM and preparation of multipart answers |
 
 ### Team
 
