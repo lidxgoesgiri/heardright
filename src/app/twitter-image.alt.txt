@@ -1,1 +1,1 @@
-HeardRight shows two synthetic examples. "Kubernetes" became "Kabir Netts" with no score change. The separate Redis report shows 10/10 versus 9/10 across three runs per version.
+HeardRight: "Redis." heard as "Reedy's." (3x2 overlap-filtered grading), above the 15 Dec synthetic sample report showing 10/10 versus 9/10 (+1 point across three runs per version).

@@ -14,7 +14,7 @@
 
 [![Watch the HeardRight demo video](https://img.youtube.com/vi/7TeZZCqJCJQ/maxresdefault.jpg)](https://youtu.be/7TeZZCqJCJQ)
 
-<sub>The 2:31 walkthrough and original gallery show the earlier build. The current sample reruns Redis on the updated Engine B and includes anonymous volunteer results.</sub>
+<sub>The 2:31 video walkthrough shows the earlier build. The live site, Devpost gallery, and current sample rerun Redis on the updated Engine B and include anonymous volunteer results.</sub>
 
 </div>
 
