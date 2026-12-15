@@ -7,7 +7,7 @@
 [![Live app](https://img.shields.io/badge/live%20app-heardright.vercel.app-1a7f37?style=flat-square&logo=vercel&logoColor=white)](https://heardright.vercel.app)
 [![Watch demo](https://img.shields.io/badge/watch%20demo-2%3A31-cc0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/7TeZZCqJCJQ)
 [![Sample report](https://img.shields.io/badge/sample%20report-no%20mic%2C%20no%20key-8a6d3b?style=flat-square)](https://heardright.vercel.app/sample)
-[![Tests](https://img.shields.io/badge/tests-123%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-130%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
 [![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%C2%B7%20Supabase%20%C2%B7%20Vercel-111111?style=flat-square&logo=nextdotjs&logoColor=white)](#%EF%B8%8F-architecture--stack)
 
 [Demo](https://youtu.be/7TeZZCqJCJQ) · [Try in 2 Min](#-verify-in-2-minutes) · [How It Works](#-how-it-works) · [Measured Evidence](#-measured-evidence) · [Iteration](#-testing--iteration) · [Architecture](#%EF%B8%8F-architecture--stack) · [Privacy](#%EF%B8%8F-privacy--free-tier-resilience) · [Run Locally](#-run-locally--deploy) · [Credits](#-credits--team)
@@ -24,7 +24,7 @@
 |---|---|---|---|
 | 👀 | **Sample report**<br>30 s, no setup | Open [`/sample`](https://heardright.vercel.app/sample), then [`/api/health`](https://heardright.vercel.app/api/health). | A measured run of answer `m3`: Engine A 0.0% WER, Engine B 4.1% (`our Redis` → `Arridi's`), said 10 · 10 · 10 vs heard 9 · 9 · 9, verdict **Meaningful (+1)**, tagged "Sample, synthetic voice". Health shows each provider's config, breaker state and today's quota use, never a key. |
 | 🎙️ | **Live loop**<br>about a minute | Open [`/start`](https://heardright.vercel.app/start), pick a question, record 5–120 s or upload a file, fix only the misheard words, then grade. | Both transcripts with the misheard words marked, three "said" and three "heard" scores on a 6-dot plot, the verdict, up to 3 tips and a human-review email draft. **Your data → Delete my data** wipes the session. The header switches EN/ID and light/dark. |
-| 🧪 | **Offline checks**<br>a few minutes | `npm install && npm run verify` | ESLint, `tsc --noEmit`, 123/123 Vitest tests and `next build`. No API keys or database: the tests run against fake providers and an in-memory database. |
+| 🧪 | **Offline checks**<br>a few minutes | `npm install && npm run verify` | ESLint, `tsc --noEmit`, 130/130 Vitest tests and `next build`. No API keys or database: the tests run against fake providers and an in-memory database. |
 
 > [!TIP]
 > No microphone? **Upload an audio file** takes WAV, MP3, M4A, WebM or OGG (5 s to 2 min, up to 10 MB) and converts it to 16 kHz WAV in your browser. The live site shares a free quota: 5 attempts per hour and 15 per day per IP. The server rejects silent audio before it counts.
@@ -44,7 +44,7 @@ HeardRight grades what you said and what the machine heard with the same grader,
 2. **Two engines in parallel** `POST /api/attempts`: the server rejects silence (`422 no_speech_detected`) before any rate limit or engine call. Groq `whisper-large-v3-turbo` (Engine A) and Cloudflare `@cf/openai/whisper-large-v3-turbo` (Engine B, asked for English with voice-activity filtering and loop guards) then transcribe the 16 kHz WAV at once, 25 s timeout each, with a `degraded` fallback if one fails. No audio reaches the database, storage or logs.
 3. **Guarded correction** `POST /api/attempts/{id}/correction`: you fix only the misheard words in Engine A's transcript. `guard-v1` answers `422 rewrite_suspected` when the edit looks like a new answer, until you confirm.
 4. **Alignment and missed terms**: `norm-v1` and `align-v1` give each engine's WER against your text, per-word edits for highlighting, and the key terms it missed (the question's rubric terms, up to 10 terms you add, every number).
-5. **3×2 controlled grading** `POST /api/attempts/{id}/grade`: `openai/gpt-oss-120b` scores "what you said" and "what the machine heard" (the engine with the higher WER) three times each, with one rubric (`grader-v1`), temperature 0.3 and seeds 11, 22, 33. If the primary model is rate-limited, the whole attempt moves to `qwen/qwen3.8-27b`, so a report never mixes models.
+5. **3×2 controlled grading** `POST /api/attempts/{id}/grade`: `openai/gpt-oss-120b` scores "what you said" and "what the machine heard" (the engine with the higher WER) three times each, with one rubric (`grader-v1`), temperature 0.3 and seeds 11, 22, 33. A per-minute rate limit is waited out on the same model while the 50 s grading budget allows; a longer one moves the whole attempt to `qwen/qwen3.8-27b`, so a report never mixes models.
 6. **Noise-gated verdict**: `gap-v1` calls the gap **Meaningful** only when the median gap is at least 1 point and every "said" score beats every "heard" score. The report adds up to 3 tips (`tips-v1`), a human-review email draft (`email-v2`) and, after a re-recording, a before/after view.
 
 | Route | What you get |
@@ -70,6 +70,7 @@ Every number here comes from a JSON file in [`evidence/`](evidence/), captured o
 | [`2026-12-14-three-runs-spaced.json`](evidence/2026-12-14-three-runs-spaced.json) | 3 full loops of `m3`, 70 s apart, on a local production build (`next start`) against the production database and providers. | 3/3 `meaningful`: `[10, 10, 10]` vs `[9, 9, 9]` every time, same WER (0% and 4.08%). |
 | [`2026-12-14-three-runs-after-fix.json`](evidence/2026-12-14-three-runs-after-fix.json) | 3 loops of `g4` back to back on the production site, after the PR #7 retry and fallback. | 3/3 passed, but the grader cache answered every grading (356–514 ms for 6 calls), since the text matched the earlier runs. Repeats cost no grader tokens; this run does not test the rate-limit path. |
 | [`2026-12-14-three-runs-uncached.json`](evidence/2026-12-14-three-runs-uncached.json) | 3 loops back to back on the production site with three answers the cache had never seen (`g1`, `g2`, `g5`). | Run 1 graded on `gpt-oss-120b`. Runs 2 and 3 still got `429 rate_limited`, 1.2 s and 0.2 s into grading. The retry and fallback do not add grader capacity on the free tier. |
+| [`2026-12-14-groq-limits-probe.json`](evidence/2026-12-14-groq-limits-probe.json) | 8 grader calls straight to Groq with the production prompt, reading Groq's rate-limit headers and token counts. | A `gpt-oss-120b` call used 644–650 tokens (530 prompt, 114–120 completion) and Groq did not charge the 1,200-token cap against the per-minute budget. Each model gets 100 requests a day. `qwen3.8-27b` also caps output at 1,000 tokens a minute and charges about 803 per call, which is why the fallback hit `429` after 3 calls in the uncached rerun. |
 | [`2026-12-14-engine-b-turbo.json`](evidence/2026-12-14-engine-b-turbo.json) | Engine B's replacement, Cloudflare `whisper-large-v3-turbo`, called directly (not through the app) on four real-voice recordings with `language: "en"`, `vad_filter: true` and `condition_on_previous_text: false`. | On the same audio, the old Engine B inside the app failed once and drifted into Indonesian three times, twice into a loop ("terakhir" ×271, "luar" ×208). Turbo returned English all four times in 8.1–11.6 s with no loops, and about as many differences from the reference as Engine A (15 vs 12, 17 vs 19, 11 vs 12, 1 vs 0; the script references are not yet confirmed word by word). A 118 s, 3.78 MB answer also passed in 7.9 s. |
 
 Across both golden sets, `guard-v1` raised 0 false `rewrite_suspected` flags on the 12 honest corrections.
@@ -113,7 +114,7 @@ flowchart LR
 | Grader | Groq `openai/gpt-oss-120b`, fallback `qwen/qwen3.8-27b`, one model per attempt |
 | Database | Supabase Postgres: 10 tables and a `research_metrics` view, RLS on every table, secret key on the server only |
 | Hosting | Vercel, functions pinned to `sin1` (Singapore), one daily cron |
-| Testing | Vitest 5 (123 tests), ESLint 9, TypeScript 6 |
+| Testing | Vitest 5 (130 tests), ESLint 9, TypeScript 6 |
 
 ## 📏 Versioned Rules
 
@@ -191,8 +192,8 @@ An attempt moves `transcribed` → `corrected` → `graded`, with a short intern
 <details>
 <summary><b>Retries, fallbacks and limits</b></summary>
 
-- **One grader model per attempt.** The fallback takes over when the primary has under 7,000 tokens of per-minute headroom, an open breaker, or 95% of its daily budget used. A mid-run `429` restarts the attempt on the fallback while more than 15 s of the 50 s grading budget remain.
-- **Retries.** Grader calls retry a `429`, `5xx` or network error up to 2 times when the wait fits in 12 s; engine calls retry once when the wait fits in 3 s. Three hard failures in a row open a 2-minute circuit breaker. Rate limits with a wait of 25 s or less don't count toward it.
+- **One grader model per attempt.** A grader `429` is waited out on the same model when the wait still leaves 15 s of the 50 s grading budget, and a cooldown that ends that soon is waited out before grading starts. A longer `429` restarts the attempt on the fallback while more than 15 s remain, and later attempts skip that model until its cooldown ends. The fallback also takes over on an open breaker or 95% of the daily budget used.
+- **Retries.** Grader calls retry a `429`, `5xx` or network error up to 2 times when the wait fits in 12 s; engine calls retry once when the wait fits in 3 s. Three hard failures in a row open a 2-minute circuit breaker. Rate limits with a wait of 60 s or less don't count toward it.
 - **Rate limits.** 5 attempts per hour and 15 per day per hashed IP (override with `HEARDRIGHT_ATTEMPTS_PER_HOUR` and `HEARDRIGHT_ATTEMPTS_PER_DAY`), 20 requests per minute per session.
 - **Grader cache.** The same model, rubric version, question, text and seed reuse a stored score for 7 days.
 - **Daily budgets** in `usage_daily`, reset at 00:00 UTC: Groq Whisper 2,000 requests and 28,800 audio seconds; Cloudflare 10,000 neurons; each grader model 1,000 requests and 200,000 tokens. [`/api/health`](https://heardright.vercel.app/api/health) shows today's use.
@@ -223,11 +224,11 @@ The API accepts WAV only: PCM 16-bit, mono, 16 kHz, 5–120 s, up to 4 MB. The b
 
 ## 🧪 Tests
 
-`npm run verify` runs `eslint .`, `tsc --noEmit`, `vitest run` and `next build`, with no API keys. Current result: 123/123 tests in 7 files.
+`npm run verify` runs `eslint .`, `tsc --noEmit`, `vitest run` and `next build`, with no API keys. Current result: 130/130 tests in 7 files.
 
 | File | Tests | Covers |
 |---|---:|---|
-| [`tests/api.test.ts`](tests/api.test.ts) | 40 | Contract tests for every endpoint against fake providers and an in-memory database: auth, parallel engines, one engine down (`degraded`), 429/500/timeout, idempotency, silent audio before the rate limit, per-IP limits, saver and closed modes, the full correct → grade 3×2 → report loop, the rewrite guard, grader fallback without mixed models, compare, history |
+| [`tests/api.test.ts`](tests/api.test.ts) | 47 | Contract tests for every endpoint against fake providers and an in-memory database: auth, parallel engines, the Engine B request (English hint, loop guards, legacy raw WAV), one engine down or empty (`degraded`), 429/500/timeout, idempotency, silent audio before the rate limit, per-IP limits, saver and closed modes, the full correct → grade 3×2 → report loop, the rewrite guard, grader rate-limit waits and fallback without mixed models, compare, history |
 | [`tests/ui.test.ts`](tests/ui.test.ts) | 25 | Browser WAV encoder vs. the server validator, client silence check, 10 MB upload cap, term chips, consent drafts, EN/ID dictionary parity, forbidden words in all UI copy, sample report schema |
 | [`tests/text.test.ts`](tests/text.test.ts) | 21 | `norm-v1`, `align-v1` and WER (identical, empty, known S/D/I, tie order), missed keywords, each `guard-v1` threshold exactly at and just past its limit |
 | [`tests/rules.test.ts`](tests/rules.test.ts) | 20 | `gap-v1` verdicts including saver mode, `tips-v1` order and limits, `email-v2`, `grader-v1` output checks and answer markers |
@@ -243,8 +244,8 @@ The API accepts WAV only: PCM 16-bit, mono, 16 kHz, 5–120 s, up to 4 MB. The b
 - Three runs with fixed seeds make a small, repeatable sample. `gap-v1` is a conservative threshold, not a significance test.
 - The grader simulates transcript-based scoring. It does not reproduce HireVue, TestGorilla or any other vendor's algorithm.
 - Answers must be in English; the interface is English and Indonesian.
-- Groq's free tier caps grader tokens per minute, and a grading starts only with 7,000 tokens of headroom. Several people grading in the same minute can get a `429` with a countdown: the live rerun with three new answers back to back got it on 2 of 3.
-- The circuit breaker and the per-minute token snapshot live inside one serverless instance; other instances don't see them.
+- Groq's free tier caps each grader model per minute and per day: 8,000 tokens per minute, 100 requests per day refilled at one every 14.4 minutes, and for `qwen/qwen3.8-27b` 1,000 output tokens per minute ([probe](evidence/2026-12-14-groq-limits-probe.json)). The app's daily budget assumes 1,000 grader requests, so a busy day ends in `429` countdowns before saver mode starts. A grading waits out a per-minute limit while its 50 s budget allows; when the wait does not fit, the page shows a `429` countdown. The live rerun with three new answers back to back got it on 2 of 3 before this wait existed; a rerun with it: not yet.
+- The circuit breaker and the grader cooldowns live inside one serverless instance; other instances don't see them.
 - Recording on a phone browser and in Firefox has not been tested on real devices. Layouts were checked in a 375 px viewport.
 
 ## 🙌 Credits & Team
