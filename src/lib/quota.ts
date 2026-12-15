@@ -8,7 +8,6 @@ export const SAVER_AT = 0.8;
 export const CLOSED_AT = 0.95;
 export const NEURONS_PER_AUDIO_MINUTE = 41.14;
 export const GROQ_MIN_BILLED_SEC = 10;
-export const MIN_GRADER_TPM = 7000;
 
 // Free-tier limits checked on 13 Dec 2026 (see README). Daily counters reset at 00:00 UTC.
 export const LIMITS = {
@@ -60,20 +59,19 @@ export function computeMode(usage: Usage) {
   };
 }
 
-// shortcut: last seen tokens-per-minute headroom per model, kept in this instance only.
-const tpm = new Map<string, { remaining: number; resetAt: number }>();
+// shortcut: grader rate-limit cooldowns, kept in this instance only.
+const cooldownUntil = new Map<string, number>();
 
-export function noteGraderHeadroom(model: string, remaining?: number, resetSec?: number) {
-  if (remaining !== undefined && Number.isFinite(remaining)) {
-    tpm.set(model, { remaining, resetAt: Date.now() + (resetSec ?? 60) * 1000 });
-  }
+/** Remembers a grader 429 that the grading budget could not wait out. Overlapping cooldowns keep the later end. */
+export function noteGraderCooldown(model: string, retryAfterSec: number) {
+  cooldownUntil.set(model, Math.max(cooldownUntil.get(model) ?? 0, Date.now() + retryAfterSec * 1000));
 }
 
-export const resetGraderHeadroom = () => tpm.clear();
+export const resetGraderCooldowns = () => cooldownUntil.clear();
 
 /**
- * One model grades the whole attempt. The fallback takes over when the primary has under 7,000 tokens
- * of per-minute headroom, an open breaker, or 95% of its daily budget used.
+ * One model grades the whole attempt. The fallback takes over while the primary has an open breaker,
+ * a rate-limit cooldown, or 95% of its daily budget used.
  */
 export function pickGraderModel(usage: Usage): { model: string } | { retryAfterSec: number; exhausted: boolean } {
   let wait = Infinity;
@@ -81,14 +79,9 @@ export function pickGraderModel(usage: Usage): { model: string } | { retryAfterS
   for (const model of [env.graderModel(), env.graderFallbackModel()]) {
     if (usedFraction(usage, graderProvider(model), LIMITS.grader) >= CLOSED_AT) continue;
     exhausted = false;
-    const breakerWait = breakerRetryAfterSec(graderProvider(model));
-    if (breakerWait > 0) {
-      wait = Math.min(wait, breakerWait);
-      continue;
-    }
-    const snap = tpm.get(model);
-    if (snap && snap.resetAt > Date.now() && snap.remaining < MIN_GRADER_TPM) {
-      wait = Math.min(wait, (snap.resetAt - Date.now()) / 1000);
+    const blockedSec = Math.max(breakerRetryAfterSec(graderProvider(model)), ((cooldownUntil.get(model) ?? 0) - Date.now()) / 1000);
+    if (blockedSec > 0) {
+      wait = Math.min(wait, blockedSec);
       continue;
     }
     return { model };

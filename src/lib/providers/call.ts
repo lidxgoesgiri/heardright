@@ -34,10 +34,11 @@ function recordOutcome(provider: string, success: boolean) {
 
 export const resetBreakers = () => breakers.clear();
 
-const sleep = (ms: number, signal: AbortSignal) =>
+/** Waits `ms`, or less when `signal` aborts first; never rejects. */
+export const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve) => {
     const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => (clearTimeout(timer), resolve()), { once: true });
+    signal?.addEventListener("abort", () => (clearTimeout(timer), resolve()), { once: true });
   });
 
 export type CallProviderOptions = {
@@ -101,8 +102,8 @@ export async function callProvider(
       await sleep(250 + Math.random() * 750 + (retryAfter ?? 0) * 1000, signal);
       if (!signal.aborted) continue;
     }
-    // A short TPM rate-limit refill window is not a dead provider; headroom tracking handles cooldown instead of a 2-min breaker.
-    const shortRateLimit = status === 429 && retryAfter !== undefined && retryAfter <= 25;
+    // A per-minute rate limit is not a dead provider; the grader waits it out or records a cooldown instead of a 2-min breaker.
+    const shortRateLimit = status === 429 && retryAfter !== undefined && retryAfter <= 60;
     if (retryable && !shortRateLimit) recordOutcome(provider, false);
     throw new ProviderError(provider, status, signal.aborted ? "timeout" : reason, retryAfter);
   }

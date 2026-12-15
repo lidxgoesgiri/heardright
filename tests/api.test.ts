@@ -6,6 +6,12 @@ vi.mock("@/lib/db", async () => {
   return { db: createMemoryDb() };
 });
 
+// Grading waits move a mocked clock instead of sleeping, so a 20 s rate-limit wait costs no test time.
+vi.mock("@/lib/providers/call", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/providers/call")>()),
+  sleep: vi.fn(async (ms: number) => void vi.setSystemTime(Date.now() + ms)),
+}));
+
 import { GET as getAttempt } from "@/app/api/attempts/[id]/route";
 import { GET as compare } from "@/app/api/attempts/[id]/compare/route";
 import { POST as correct } from "@/app/api/attempts/[id]/correction/route";
@@ -18,8 +24,8 @@ import { GET as questions } from "@/app/api/questions/route";
 import { DELETE as deleteSession, PATCH as patchSession } from "@/app/api/sessions/[id]/route";
 import { POST as createSession } from "@/app/api/sessions/route";
 import { db } from "@/lib/db";
-import { callProvider, ProviderError, resetBreakers } from "@/lib/providers/call";
-import { resetGraderHeadroom } from "@/lib/quota";
+import { breakerRetryAfterSec, callProvider, ProviderError, resetBreakers, sleep } from "@/lib/providers/call";
+import { noteGraderCooldown, resetGraderCooldowns } from "@/lib/quota";
 import {
   attemptCreatedSchema,
   attemptPendingSchema,
@@ -169,12 +175,16 @@ beforeAll(() => {
 beforeEach(() => {
   memory.reset();
   resetBreakers();
-  resetGraderHeadroom();
+  resetGraderCooldowns();
+  vi.mocked(sleep).mockClear();
   Object.assign(fake, { groq: [], cloudflare: [], chat: null, calls: { groq: 0, cloudflare: 0, chat: 0 }, chatModels: [] });
   vi.stubGlobal("fetch", vi.fn(fakeFetch));
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 // ------------------------------------------------------------------ tests
 
@@ -446,16 +456,65 @@ describe("correction, grading and report", () => {
     expect(report.flags).not.toContain("rewrite_suspected");
   });
 
-  it("falls back cleanly to the secondary model on a primary 429 without mixing models (B9)", async () => {
+  it("falls back cleanly when the primary's 429 cannot be waited out, and keeps the next attempt off the primary while it cools down (B9)", async () => {
+    // 45 s plus the 15 s reserve does not fit the 50 s grading budget.
     fake.chat = (user, model) =>
       model === "openai/gpt-oss-120b"
-        ? { status: 429, headers: { "retry-after": "20" } }
+        ? { status: 429, headers: { "retry-after": "45" } }
         : chatOk(JSON.stringify(scoresFor(user)));
     const s = await newSession();
     const { report } = await gradedAttempt(s.token);
     expect(report.graderModel).toBe("qwen/qwen3.8-27b");
     expect(report.runs.true.length).toBe(3);
     expect(report.runs.heard.length).toBe(3);
+    expect(sleep).not.toHaveBeenCalled();
+    fake.chatModels = [];
+    const next = await gradedAttempt(s.token);
+    expect(next.report.graderModel).toBe("qwen/qwen3.8-27b");
+    expect(fake.chatModels).not.toContain("openai/gpt-oss-120b");
+  });
+
+  it("waits out a 20 s grader 429 on the same model instead of failing or switching models (B9)", async () => {
+    let primaryHits = 0;
+    fake.chat = (user, model) =>
+      model === "openai/gpt-oss-120b" && ++primaryHits === 1
+        ? { status: 429, headers: { "retry-after": "20" } }
+        : chatOk(JSON.stringify(scoresFor(user)));
+    const s = await newSession();
+    const { report } = await gradedAttempt(s.token);
+    expect(report.graderModel).toBe("openai/gpt-oss-120b");
+    expect(new Set(fake.chatModels)).toEqual(new Set(["openai/gpt-oss-120b"]));
+    expect(sleep).toHaveBeenCalledWith(20_000, expect.any(AbortSignal));
+  });
+
+  it("answers 429 with the provider's retry-after when no wait fits the grading budget", async () => {
+    fake.chat = () => ({ status: 429, headers: { "retry-after": "50" } });
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    await postCorrection(s.token, created.attemptId, { correctedText: CORRECTED });
+    const res = await postGrade(s.token, created.attemptId);
+    expect(res.headers.get("retry-after")).toBe("50");
+    expect((await expectError(res, 429, "rate_limited")).retryAfterSec).toBe(50);
+    expect(new Set(fake.chatModels)).toEqual(new Set(["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]));
+    expect(sleep).not.toHaveBeenCalled();
+    expect(memory.state.attempts.get(created.attemptId)?.status).toBe("corrected");
+  });
+
+  it("waits out a short grader cooldown before grading, and reports the soonest one when it cannot fit (B9)", async () => {
+    const s = await newSession();
+    const created = await transcribedAttempt(s.token);
+    await postCorrection(s.token, created.attemptId, { correctedText: CORRECTED });
+    noteGraderCooldown("openai/gpt-oss-120b", 40);
+    noteGraderCooldown("qwen/qwen3.8-27b", 90);
+    expect((await expectError(await postGrade(s.token, created.attemptId), 429, "rate_limited")).retryAfterSec).toBe(40);
+    expect(fake.calls.chat).toBe(0);
+
+    resetGraderCooldowns();
+    noteGraderCooldown("openai/gpt-oss-120b", 8);
+    noteGraderCooldown("qwen/qwen3.8-27b", 30);
+    const report = await expectShape(await postGrade(s.token, created.attemptId), 200, reportSchema);
+    expect(report.graderModel).toBe("openai/gpt-oss-120b");
+    expect(sleep).toHaveBeenCalledWith(8_000);
   });
 
   it("retries a short primary grader 429 inside budget and completes on the primary model (B9)", async () => {
@@ -483,15 +542,13 @@ describe("correction, grading and report", () => {
     await expectShape(await postGrade(s.token, created.attemptId), 200, reportSchema);
   });
 
-  it("switches the whole next attempt to the fallback model when per-minute tokens run low", async () => {
+  it("keeps the next attempt on the primary when its per-minute tokens run low (B9)", async () => {
     fake.chat = (user) => chatOk(JSON.stringify(scoresFor(user)), "500");
     const s = await newSession();
     await gradedAttempt(s.token);
-    expect(new Set(fake.chatModels)).toEqual(new Set(["openai/gpt-oss-120b"]));
-    fake.chatModels = [];
     const { report } = await gradedAttempt(s.token);
-    expect(report.graderModel).toBe("qwen/qwen3.8-27b");
-    expect(new Set(fake.chatModels)).toEqual(new Set(["qwen/qwen3.8-27b"]));
+    expect(report.graderModel).toBe("openai/gpt-oss-120b");
+    expect(new Set(fake.chatModels)).toEqual(new Set(["openai/gpt-oss-120b"]));
   });
 
   it("grades 2x per version in saver mode", async () => {
@@ -579,6 +636,12 @@ describe("provider retries", () => {
     expect(calls).toBe(2);
     expect(err).toBeInstanceOf(ProviderError);
     expect((err as ProviderError).status).toBe(429);
+  });
+
+  it("keeps the breaker closed on per-minute rate limits of up to 60 s", async () => {
+    const send = () => Promise.resolve(new Response("{}", { status: 429, headers: { "retry-after": "45" } }));
+    for (let k = 0; k < 3; k++) await callProvider("test_grader", send, new AbortController().signal).catch(() => {});
+    expect(breakerRetryAfterSec("test_grader")).toBe(0);
   });
 
   it("retries a 5xx quickly even when the response carries a token-refill header", async () => {
