@@ -1,0 +1,247 @@
+{
+  "capturedAt": "2026-12-15T05:01:23.450Z",
+  "base": "https://heardright.vercel.app",
+  "note": "Three answers the app grader cache had never seen (g3, m1, m2), sent back to back with no spacing on the production site. The build includes PR #10, which waits out a grader 429 on the same model while the 50 s grading budget allows. It also includes PR #11, which switched Engine B to Cloudflare @cf/openai/whisper-large-v3-turbo with an English hint and loop guards, so transcripts and WER differ from earlier runs. 3/3 graded on gpt-oss-120b and the client got no 429. Run 1 made 3 grader calls: both engines transcribed g3 with 0% WER, so the heard runs reuse the said runs. Runs 2 and 3 made 6 calls each. In run 3, Groq answered six grader requests with 429 and a 6 s retry-after. The server waited (two quick retries, then one 6 s grader_wait) and finished the grade step in 21.6 s. The first try at 05:00:09 UTC never reached the site (a local connect timeout), so no session or attempt was created; this run started at 05:00:41 UTC.",
+  "samples": [
+    "g3-android-crashes",
+    "m1-kafka-lag",
+    "m2-memory-leak"
+  ],
+  "voice": "synthetic (Windows SAPI)",
+  "reset": "new session per run, deleted after",
+  "spacingSec": 0,
+  "build": "main 4ce9ce1 (PR #10 grader rate-limit wait, PR #11 Engine B whisper-large-v3-turbo)",
+  "deployment": "dpl_733t7kU9qegRCQb76pgg8jV4KSCK (main 4ce9ce1), sin1",
+  "runs": [
+    {
+      "run": 1,
+      "sample": "g3-android-crashes",
+      "questionId": "q6",
+      "ok": true,
+      "totalMs": 8071,
+      "steps": [
+        {
+          "name": "create_session",
+          "status": 201,
+          "ms": 386
+        },
+        {
+          "name": "create_attempt",
+          "status": 201,
+          "ms": 4740
+        },
+        {
+          "name": "correction",
+          "status": 200,
+          "ms": 5712
+        },
+        {
+          "name": "grade",
+          "status": 200,
+          "ms": 7455
+        },
+        {
+          "name": "read_report",
+          "status": 200,
+          "ms": 7795
+        },
+        {
+          "name": "delete_session",
+          "status": 204,
+          "ms": 8071
+        }
+      ],
+      "wer": {
+        "engine_a": 0,
+        "engine_b": 0
+      },
+      "scores": {
+        "true": [
+          10,
+          10,
+          10
+        ],
+        "heard": [
+          10,
+          10,
+          10
+        ]
+      },
+      "gap": 0,
+      "verdict": "not_meaningful",
+      "graderModel": "openai/gpt-oss-120b",
+      "heardSource": "engine_a",
+      "missedTerms": 0,
+      "flags": [
+        "heard_matches_corrected"
+      ]
+    },
+    {
+      "run": 2,
+      "sample": "m1-kafka-lag",
+      "questionId": "q2",
+      "ok": true,
+      "totalMs": 8731,
+      "steps": [
+        {
+          "name": "create_session",
+          "status": 201,
+          "ms": 161
+        },
+        {
+          "name": "create_attempt",
+          "status": 201,
+          "ms": 4197
+        },
+        {
+          "name": "correction",
+          "status": 200,
+          "ms": 4943
+        },
+        {
+          "name": "grade",
+          "status": 200,
+          "ms": 8219
+        },
+        {
+          "name": "read_report",
+          "status": 200,
+          "ms": 8529
+        },
+        {
+          "name": "delete_session",
+          "status": 204,
+          "ms": 8731
+        }
+      ],
+      "wer": {
+        "engine_a": 0.0465,
+        "engine_b": 0.0698
+      },
+      "scores": {
+        "true": [
+          7,
+          8,
+          8
+        ],
+        "heard": [
+          8,
+          8,
+          8
+        ]
+      },
+      "gap": 0,
+      "verdict": "not_meaningful",
+      "graderModel": "openai/gpt-oss-120b",
+      "heardSource": "engine_b",
+      "missedTerms": 0,
+      "flags": []
+    },
+    {
+      "run": 3,
+      "sample": "m2-memory-leak",
+      "questionId": "q5",
+      "ok": true,
+      "totalMs": 25495,
+      "steps": [
+        {
+          "name": "create_session",
+          "status": 201,
+          "ms": 202
+        },
+        {
+          "name": "create_attempt",
+          "status": 201,
+          "ms": 2842
+        },
+        {
+          "name": "correction",
+          "status": 200,
+          "ms": 3133
+        },
+        {
+          "name": "grade",
+          "status": 200,
+          "ms": 24782
+        },
+        {
+          "name": "read_report",
+          "status": 200,
+          "ms": 25191
+        },
+        {
+          "name": "delete_session",
+          "status": 204,
+          "ms": 25495
+        }
+      ],
+      "wer": {
+        "engine_a": 0.0789,
+        "engine_b": 0.0789
+      },
+      "scores": {
+        "true": [
+          9,
+          9,
+          8
+        ],
+        "heard": [
+          9,
+          9,
+          8
+        ]
+      },
+      "gap": 0,
+      "verdict": "not_meaningful",
+      "graderModel": "openai/gpt-oss-120b",
+      "heardSource": "engine_a",
+      "missedTerms": 0,
+      "flags": []
+    }
+  ],
+  "serverLogs": {
+    "source": "Vercel runtime logs of the three grade requests",
+    "run1": {
+      "attemptId": "09de78bb-6722-4a48-a66d-1a84b1aacdeb",
+      "graderCalls": 3,
+      "tokens": [
+        615,
+        628,
+        617
+      ],
+      "rateLimited": 0
+    },
+    "run2": {
+      "attemptId": "6f30e2c1-2feb-4b79-8921-e0bfcb1bd5fd",
+      "graderCalls": 6,
+      "tokens": [
+        573,
+        586,
+        597,
+        599,
+        566,
+        596
+      ],
+      "rateLimited": 0
+    },
+    "run3": {
+      "attemptId": "bb4fb70c-8ffc-491c-9d07-eb9d3118579b",
+      "graderCalls": 6,
+      "tokens": [
+        582,
+        582,
+        599,
+        598,
+        612,
+        588
+      ],
+      "sequence": [
+        "05:01:02.0 three calls 200",
+        "05:01:02.2 three calls 429",
+        "05:01:09.0 retries: two 429, one 200",
+        "05:01:15.7 retries: one 429, then grader_wait 6000 ms; the other call 200 at 05:01:16.1",
+        "05:01:22.4 last call 200; grade 200 after 21.6 s"
+      ]
+    }
+  }
+}
