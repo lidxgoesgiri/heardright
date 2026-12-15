@@ -2,7 +2,7 @@ import type { Verdict } from "./scoring";
 import type { AlignOp } from "./text/align";
 import type { MissedTerm } from "./text/keywords";
 
-export const TIPS_VERSION = "tips-v1";
+export const TIPS_VERSION = "tips-v2";
 
 export type TipId = "T1" | "T2" | "T3" | "T4" | "T5" | "T6";
 export type Tip = { id: TipId; id_ID: string; en: string; terms?: string[] };
@@ -11,8 +11,8 @@ export type TimedWord = { word: string; start: number; end: number };
 // Fixed catalog: advice is chosen by rules, never written by a model. Nothing here may touch how someone sounds.
 export const TIP_CATALOG: Record<TipId, { id_ID: string; en: string }> = {
   T1: {
-    id_ID: "Sebut istilah teknisnya secara lengkap sekali, lalu singkatannya.",
-    en: "Say the full technical term once, then its abbreviation.",
+    id_ID: "Sebut istilah ini bersama fungsinya, lalu rekam ulang dan periksa transkripnya.",
+    en: "Say the term alongside what it does, then record again and check the transcript.",
   },
   T2: {
     id_ID: "Ucapkan angka bersama satuannya, misalnya \"thirty percent\" atau \"five years\".",
@@ -40,7 +40,7 @@ const FAST_WORDS_PER_SEC = 3.2;
 const RATE_HALF_WINDOW_SEC = 1.5;
 
 /**
- * tips-v1 rule 4: errors pile up where engine A timestamps show more than 3.2 words per second.
+ * tips-v2 rule 4: errors pile up where engine A timestamps show more than 3.2 words per second.
  * Fires when at least 2 erroneous words sit in fast stretches and their error rate beats the slow stretches.
  */
 export function errorsClusterInFastSpeech(
@@ -92,7 +92,7 @@ export function errorsClusterInFastSpeech(
   return slowWords === 0 || fastErrors / fastWords > slowErrors / slowWords;
 }
 
-/** tips-v1: rules run in order and at most three tips come back. */
+/** tips-v2: rules run in order and at most three tips come back. */
 export function selectTips(input: {
   missed: MissedTerm[];
   verdict: Verdict;

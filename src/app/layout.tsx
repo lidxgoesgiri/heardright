@@ -31,11 +31,11 @@ export const metadata: Metadata = {
     template: "%s · HeardRight",
   },
   description:
-    "Measure how much of an interview score is lost when speech-to-text mishears you, and check whether the gap beats grader noise.",
+    "Compare two transcripts of a practice interview and see which word changes affect your simulated score.",
   openGraph: {
     title: "HeardRight — See what automated interview transcripts miss",
     description:
-      "You said “Kubernetes.” The machine heard “Kabir Netts.” Measure transcript score loss honestly with two STT engines and repeated grading runs.",
+      "Kubernetes became Kabir Netts and both versions scored 9/10. See which errors change a practice score.",
     type: "website",
     siteName: "HeardRight",
     locale: "en_US",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "HeardRight — See what automated interview transcripts miss",
     description:
-      "Measure how much of an interview score is lost when speech-to-text mishears you, and whether it beats grader noise.",
+      "Compare two transcripts of a practice interview and see which word changes affect your simulated score.",
   },
 };
 

@@ -25,7 +25,18 @@ describe("gap-v1", () => {
   });
 });
 
-describe("tips-v1", () => {
+describe("tips-v2", () => {
+  it("gives a usable re-recording step for a product name without assuming an abbreviation", () => {
+    const [tip] = selectTips({
+      missed: [{ term: "redis", kind: "term", heardAs: "reedys" }],
+      verdict: "meaningful",
+      heardWer: 0.0204,
+      fastErrorCluster: false,
+    });
+    expect(tip).toMatchObject({ id: "T1", terms: ["redis"] });
+    expect(tip.en).toContain("record again");
+    expect(tip.id_ID).toContain("rekam ulang");
+  });
   it("never talks about how someone sounds", () => {
     const forbidden = /accent|aksen|logat|native|pronunciation|pronounce|pelafalan|lafal/i;
     for (const tip of Object.values(TIP_CATALOG)) {

@@ -2,7 +2,7 @@ export const en = {
   meta: {
     title: "HeardRight — See what automated interview transcripts miss",
     description:
-      "Measure how much of an interview score is lost when speech-to-text mishears you, and check whether the gap beats grader noise.",
+      "Compare two transcripts of a practice interview and see which word changes affect your simulated score.",
   },
   nav: {
     close: "Close",
@@ -18,7 +18,7 @@ export const en = {
     openMenu: "Open menu",
   },
   mode: {
-    saver: "High demand: one engine and two grading runs today.",
+    saver: "High demand. Each version gets two grading runs. Only one transcription engine may be available.",
     closed: "Today's free capacity is full. Recording is paused, and the sample report stays open.",
     viewSample: "Open sample report",
   },
@@ -28,7 +28,7 @@ export const en = {
     heroLine2Prefix: "The machine heard ",
     heroLine2Quote: "“Kabir Netts.”",
     heroSub:
-      "HeardRight shows how much of an interview score is lost when speech-to-text mishears you, and whether that gap is real or just grader noise.",
+      "Both versions scored 9/10 in our practice interview. In another answer, a one-word difference came with a one-point drop. See how the scores compare.",
     ctaSample: "See a sample report",
     ctaRecord: "Record an answer",
     trustAudio: "Audio is never stored",
@@ -36,17 +36,14 @@ export const en = {
     saidLabel: "What you said",
     heardEngineBLabel: "Heard by Engine B",
     heardEngineALabel: "Heard by Engine A",
-    sampleScoreChip: "Said 8 / Heard 6",
+    sampleScoreChip: "Said 9 / Heard 9",
     replay: "Replay",
     replaying: "Replaying...",
-    heroSaidSnippet:
-      "Last year I moved our payment service from a single server to Kubernetes and set up Grafana monitoring.",
-    heroHeardSnippet:
-      "Last year I moved our payment service from a single server to Kabir Netts and set up griffin a monitoring.",
-    heroSourceNote: "Sample sentence. “Kabir Netts” comes from our Dec 13 Engine B test (synthetic voice).",
+    heroSourceNote: "First sentence from a synthetic answer on 14 Dec. Both versions scored 9/10 on all three runs.",
+    measured: "Measured",
     s2Title: "Two listeners, one answer.",
     s2Body:
-      "Two different engines transcribe the same recording. They do not fail on the same words.",
+      "Groq and Cloudflare run the same Whisper model family with different settings. Compare where their transcripts disagree.",
     s2Label: "Sample sentence, same WER rules",
     s2WerLabel: "Word error rate",
     s2Step1: "Opening context",
@@ -91,8 +88,8 @@ export const en = {
       {
         id: "T1",
         tag: "Technical terms",
-        en: "Say the full technical term once, then its abbreviation.",
-        id_ID: "Sebut istilah teknisnya secara lengkap sekali, lalu singkatannya.",
+        en: "Say the term alongside what it does, then record again and check the transcript.",
+        id_ID: "Sebut istilah ini bersama fungsinya, lalu rekam ulang dan periksa transkripnya.",
       },
       {
         id: "T2",
@@ -274,8 +271,8 @@ export const en = {
     sampleBadge: "Sample, synthetic voice",
     sampleCta: "Record your own",
     sampleNotice:
-      "Measured result: a scripted answer read by a synthetic voice (Windows SAPI), run through both engines and the grader with the same rules on 14 Dec 2026. Not a team or user recording. No daily quota was used.",
-    verdictMeaningfulTitle: "Meaningful score loss from mishearings",
+      "On 15 Dec 2026, Engine B heard “Redis” as “Reedy’s”. Both providers used Whisper large-v3-turbo on the same Windows SAPI recording. This saved example uses no live quota.",
+    verdictMeaningfulTitle: "The machine transcript scored lower on every run",
     verdictMeaningfulDesc:
       "What you said scored higher than what the machine heard across every run, with non-overlapping score ranges and a median gap of at least 1 point.",
     verdictNotMeaningfulTitle: "Not meaningful: within grader noise",
@@ -284,13 +281,27 @@ export const en = {
     verdictReversedTitle: "Machine transcript scored higher",
     verdictReversedDesc:
       "In this attempt, the machine transcript scored higher by at least 1 median point. Inspect the per-run reasons below.",
+    simulation: "These are practice scores. An employer may use a different transcript and scoring system.",
+    checkTitle: "Why only one of three one-point gaps counted",
+    checkBody: "The median fell one point each time. Only the Redis scores stayed apart. In the other two tests a score of 10 appeared on both sides.",
+    checkColumns: ["Said", "Heard"],
+    checkLabels: ["Redis", "Database", "Deadlines"],
+    separated: "Separated",
+    overlap: "Overlap",
+    checkSource: "Windows SAPI tests. The Redis rerun used the new Engine B on 15 Dec. The other two used the previous engine on 14 Dec.",
+    checkChange: "Redis lost a point on structure. Clarity stayed at 2/2. The scores show what changed, but cannot establish why the grader changed it.",
+    pilotTitle: "What happened with volunteer voices?",
+    pilotResults: "We scored {n} scripted answers in IT and accounting. The machine transcript scored consistently lower on one answer and had a higher median on another. In {neutral} answers there was no clear loss. In {overlap} of those, a one-point drop was within the grader’s own range.",
+    pilotLimits: "Mean word error rate was {a} on Groq and {b} on Cloudflare. Speakers have not verified the reference text. We have only baseline recordings, so we cannot tell whether the feedback helped.",
+    engineChange: "On three separate synthetic answers, switching Engine B to Whisper large-v3-turbo brought its average word error rate from {old} to {now}. All three new score gaps were zero.",
+    evidenceLabel: "View test results (JSON)",
     medianSaid: "Median (said)",
     medianHeard: "Median (heard)",
     scoreGap: "Median gap",
     rangeLabel: "Range",
     pointsUnit: "pts",
     dotPlotTitle: "Score distribution across runs",
-    dotPlotSubtitle: "Each dot is one independent grading run (0–10 rubric).",
+    dotPlotSubtitle: "Each dot shows a rubric score out of 10. Matching transcripts share the same scores.",
     dotPlotTableCaption: "Per-run rubric scores for what you said vs what the machine heard",
     dotPlotToggleTable: "Show score breakdown table",
     dotPlotHideTable: "Hide score breakdown table",
@@ -309,7 +320,7 @@ export const en = {
     },
     modeSaver: "saver mode",
     modeClosed: "closed",
-    werSubtitle: "Lower is closer to what you said. The engine with higher WER is graded as “what the machine heard.”",
+    werSubtitle: "A lower rate is closer to your correction. We grade the transcript with more word errors. Both providers use the same Whisper family.",
     gradedAsHeard: "Graded as heard",
     webSpeechBadge: "Browser only, not graded",
     diffTitle: "Word-by-word transcript diff",

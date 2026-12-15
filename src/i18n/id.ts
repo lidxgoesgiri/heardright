@@ -4,7 +4,7 @@ export const id: Dictionary = {
   meta: {
     title: "HeardRight — Lihat apa yang salah didengar transkrip wawancara",
     description:
-      "Ukur berapa skor wawancara yang hilang saat speech-to-text salah dengar, dan cek apakah selisihnya nyata atau sekadar variasi penilai.",
+      "Bandingkan transkrip latihan wawancara dan lihat perubahan skor simulasi saat mesin salah menangkap kata.",
   },
   nav: {
     close: "Tutup",
@@ -20,7 +20,7 @@ export const id: Dictionary = {
     openMenu: "Buka menu",
   },
   mode: {
-    saver: "Permintaan tinggi: satu mesin transkrip dan dua kali penilaian hari ini.",
+    saver: "Permintaan tinggi. Tiap versi dinilai dua kali. Mungkin hanya satu mesin transkrip yang tersedia.",
     closed: "Kapasitas gratis hari ini sudah penuh. Perekaman dijeda, namun rapor contoh tetap terbuka.",
     viewSample: "Buka rapor contoh",
   },
@@ -30,7 +30,7 @@ export const id: Dictionary = {
     heroLine2Prefix: "Mesin mendengar ",
     heroLine2Quote: "“Kabir Netts.”",
     heroSub:
-      "HeardRight menunjukkan berapa skor wawancara yang hilang ketika speech-to-text salah menangkap katamu, dan apakah selisihnya nyata atau hanya variasi penilai.",
+      "Kedua versi mendapat 9/10 dalam simulasi kami. Pada jawaban lain, perbedaan satu kata disertai penurunan satu poin. Lihat perbandingan skornya.",
     ctaSample: "Lihat rapor contoh",
     ctaRecord: "Rekam jawaban",
     trustAudio: "Audio tidak pernah disimpan",
@@ -38,17 +38,14 @@ export const id: Dictionary = {
     saidLabel: "Yang kamu ucapkan",
     heardEngineBLabel: "Didengar Mesin B",
     heardEngineALabel: "Didengar Mesin A",
-    sampleScoreChip: "Diucapkan 8 / Didengar 6",
+    sampleScoreChip: "Diucapkan 9 / Didengar 9",
     replay: "Putar ulang",
     replaying: "Memutar ulang...",
-    heroSaidSnippet:
-      "Tahun lalu saya memindahkan layanan pembayaran dari satu server ke Kubernetes dan memasang pemantauan Grafana.",
-    heroHeardSnippet:
-      "Tahun lalu saya memindahkan layanan pembayaran dari satu server ke Kabir Netts dan memasang pemantauan griffin a.",
-    heroSourceNote: "Kalimat contoh. “Kabir Netts” berasal dari uji Mesin B kami 13 Des (suara sintetis).",
+    heroSourceNote: "Kalimat pertama dari jawaban sintetis pada 14 Des. Kedua versi mendapat 9/10 dalam tiga penilaian.",
+    measured: "Hasil uji",
     s2Title: "Dua pendengar, satu jawaban.",
     s2Body:
-      "Dua mesin berbeda mentranskrip rekaman yang sama. Keduanya tidak gagal di kata yang sama.",
+      "Groq dan Cloudflare memakai keluarga model Whisper yang sama dengan pengaturan berbeda. Lihat bagian transkrip yang berbeda.",
     s2Label: "Kalimat contoh, aturan WER sama",
     s2WerLabel: "Tingkat kesalahan kata (WER)",
     s2Step1: "Konteks awal",
@@ -93,8 +90,8 @@ export const id: Dictionary = {
       {
         id: "T1",
         tag: "Istilah teknis",
-        en: "Say the full technical term once, then its abbreviation.",
-        id_ID: "Sebut istilah teknisnya secara lengkap sekali, lalu singkatannya.",
+        en: "Say the term alongside what it does, then record again and check the transcript.",
+        id_ID: "Sebut istilah ini bersama fungsinya, lalu rekam ulang dan periksa transkripnya.",
       },
       {
         id: "T2",
@@ -276,8 +273,8 @@ export const id: Dictionary = {
     sampleBadge: "Contoh, suara sintetis",
     sampleCta: "Rekam jawabanmu sendiri",
     sampleNotice:
-      "Hasil ukur: jawaban bernaskah yang dibacakan suara sintetis (Windows SAPI), dijalankan lewat kedua mesin dan penilai dengan aturan yang sama pada 14 Des 2026. Bukan rekaman tim atau pengguna. Tidak memakai kuota harian.",
-    verdictMeaningfulTitle: "Kehilangan skor akibat salah dengar ini berarti",
+      "Pada 15 Des 2026, Mesin B menangkap “Redis” sebagai “Reedy’s”. Kedua penyedia memakai Whisper large-v3-turbo untuk rekaman Windows SAPI yang sama. Contoh tersimpan ini tidak memakai kuota.",
+    verdictMeaningfulTitle: "Skor transkrip mesin lebih rendah di setiap penilaian",
     verdictMeaningfulDesc:
       "Ucapanmu mendapat skor lebih tinggi daripada yang didengar mesin di semua run, tanpa rentang yang bertumpuk dan selisih median minimal 1 poin.",
     verdictNotMeaningfulTitle: "Tidak berarti: masih dalam variasi penilai",
@@ -286,13 +283,27 @@ export const id: Dictionary = {
     verdictReversedTitle: "Transkrip mesin mendapat skor lebih tinggi",
     verdictReversedDesc:
       "Pada percobaan ini, transkrip mesin mendapat median skor minimal 1 poin lebih tinggi. Lihat alasan tiap run di bawah.",
+    simulation: "Ini skor latihan. Perusahaan bisa memakai transkrip dan sistem penilaian berbeda.",
+    checkTitle: "Mengapa hanya satu dari tiga selisih satu poin yang dihitung?",
+    checkBody: "Ketiga median turun satu poin. Hanya rentang nilai Redis yang terpisah. Pada dua uji lainnya, kedua versi sama-sama pernah mendapat 10.",
+    checkColumns: ["Diucapkan", "Didengar"],
+    checkLabels: ["Redis", "Basis data", "Tenggat"],
+    separated: "Terpisah",
+    overlap: "Bertumpuk",
+    checkSource: "Uji Windows SAPI. Redis diuji ulang dengan Mesin B baru pada 15 Des. Dua contoh lain memakai mesin sebelumnya pada 14 Des.",
+    checkChange: "Redis kehilangan satu poin pada struktur. Kejelasan tetap 2/2. Skor menunjukkan bagian yang berubah, tetapi penyebabnya belum diketahui.",
+    pilotTitle: "Apa hasil uji suara relawan?",
+    pilotResults: "Kami menilai {n} jawaban bernaskah di bidang TI dan akuntansi. Pada satu jawaban, skor transkrip mesin selalu lebih rendah. Pada jawaban lain, mediannya lebih tinggi. Pada {neutral} jawaban, tidak ada penurunan yang jelas. Pada {overlap} di antaranya, selisih satu poin masih dalam rentang variasi penilai.",
+    pilotLimits: "Rata-rata tingkat kesalahan kata mencapai {a} di Groq dan {b} di Cloudflare. Pembicara belum memverifikasi teks acuan. Semua rekaman berasal dari uji awal, sehingga manfaat umpan balik belum terukur.",
+    engineChange: "Pada tiga jawaban sintetis terpisah, rata-rata tingkat kesalahan kata Mesin B turun dari {old} menjadi {now} setelah beralih ke Whisper large-v3-turbo. Ketiganya menghasilkan selisih skor nol.",
+    evidenceLabel: "Lihat hasil uji (JSON)",
     medianSaid: "Median (diucapkan)",
     medianHeard: "Median (didengar)",
     scoreGap: "Selisih median",
     rangeLabel: "Rentang",
     pointsUnit: "poin",
     dotPlotTitle: "Sebaran skor antar-run",
-    dotPlotSubtitle: "Setiap titik adalah satu penilaian independen (rubrik 0–10).",
+    dotPlotSubtitle: "Setiap titik menunjukkan nilai dari 10. Transkrip yang sama memakai hasil penilaian yang sama.",
     dotPlotTableCaption: "Rincian skor rubrik per run untuk ucapanmu vs bacaan mesin",
     dotPlotToggleTable: "Tampilkan tabel rincian skor",
     dotPlotHideTable: "Sembunyikan tabel rincian skor",
@@ -311,7 +322,7 @@ export const id: Dictionary = {
     },
     modeSaver: "mode hemat",
     modeClosed: "tutup",
-    werSubtitle: "Makin rendah makin dekat dengan ucapanmu. Mesin dengan WER tertinggi dinilai sebagai “yang didengar mesin”.",
+    werSubtitle: "Makin rendah angkanya, makin dekat dengan koreksimu. Kami menilai transkrip dengan kesalahan kata terbanyak. Kedua penyedia memakai keluarga model Whisper yang sama.",
     gradedAsHeard: "Dinilai sebagai bacaan mesin",
     webSpeechBadge: "Khusus browser, tidak dinilai",
     diffTitle: "Perbandingan transkrip kata per kata",

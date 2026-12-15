@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, GitCompareArrows, Mic } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { SampleBadge } from "@/components/sample-badge";
+import { SampleEvidence } from "@/components/report/sample-evidence";
 import { TranscriptStrip } from "@/components/transcript-strip";
 import { VerdictBanner } from "@/components/report/verdict-banner";
 import { ScoreDotPlot } from "@/components/report/score-dot-plot";
@@ -169,6 +170,8 @@ export function ReportView({
           </div>
         </section>
       </div>
+
+      {isSample && report.attemptId === "sample" && <SampleEvidence />}
 
       {/* Missed key terms */}
       <section aria-labelledby="missed-heading" className="rounded-[12px] border border-border-subtle bg-surface p-6">

@@ -9,49 +9,11 @@ import { MisheardMark } from "@/components/misheard-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-const SAID_WORDS = [
-  "Last",
-  "year",
-  "I",
-  "moved",
-  "our",
-  "payment",
-  "service",
-  "from",
-  "a",
-  "single",
-  "server",
-  "to",
-  "Kubernetes",
-  "and",
-  "set",
-  "up",
-  "Grafana",
-  "monitoring.",
-];
-
-const HEARD_WORDS = [
-  "Last",
-  "year",
-  "I",
-  "moved",
-  "our",
-  "payment",
-  "service",
-  "from",
-  "a",
-  "single",
-  "server",
-  "to",
-  "Kabir Netts",
-  "and",
-  "set",
-  "up",
-  "griffin a",
-  "monitoring.",
-];
-
-const MISHEARD_INDICES = new Set([12, 16]);
+// First sentence of the 14 Dec synthetic run in evidence/2026-12-14-live-run.json.
+const SHARED_WORDS = "Last year I led a project to move our payment service to".split(" ");
+const SAID_WORDS = [...SHARED_WORDS, "Kubernetes."];
+const HEARD_WORDS = [...SHARED_WORDS, "Kabir Netts."];
+const MISHEARD_INDICES = new Set([SHARED_WORDS.length]);
 
 export function HeroSection({ closed = false }: { closed?: boolean }) {
   const { t, locale } = useApp();
@@ -88,7 +50,7 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
     setShowScoreChip(false);
     setVisibleCount(0);
 
-    // 0.55s -> 1.55s: reveal 18 tokens smoothly across both lanes
+    // 0.55s -> 1.55s: reveal the words smoothly across both lanes
     SAID_WORDS.forEach((_, idx) => {
       const id = window.setTimeout(() => {
         setVisibleCount(idx + 1);
@@ -265,7 +227,7 @@ export function HeroSection({ closed = false }: { closed?: boolean }) {
               aria-hidden={!showScoreChip}
             >
               <Badge variant="caution" className="whitespace-nowrap font-mono text-xs">
-                {t.landing.s5Illustration}
+                {t.landing.measured}
               </Badge>
               <Badge variant="pencil" className="whitespace-nowrap font-mono text-xs tabular-nums">
                 {t.landing.sampleScoreChip}

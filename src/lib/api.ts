@@ -20,7 +20,7 @@ import { checkCorrection } from "@/lib/text/guard";
 import { collectKeywords, findMissedTerms } from "@/lib/text/keywords";
 import { normalize } from "@/lib/text/normalize";
 import { judgeGap } from "@/lib/scoring";
-import { selectTips } from "@/lib/tips";
+import { selectTips, TIPS_VERSION } from "@/lib/tips";
 import { buildEmail, EMAIL_VERSION } from "@/lib/email";
 
 export type StoredSession = {
@@ -319,7 +319,7 @@ function buildMockSampleReport(): Report {
       guard: "guard-v1",
       grader: "grader-v1",
       gap: "gap-v1",
-      tips: "tips-v1",
+      tips: TIPS_VERSION,
       email: EMAIL_VERSION,
     },
     sample: { label: demoAttempt.label, note: demoAttempt.note },

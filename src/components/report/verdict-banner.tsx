@@ -69,6 +69,7 @@ export function VerdictBanner({ report }: { report: Report }) {
             </div>
           </div>
           <p className="text-base leading-relaxed text-ink-muted">{config.desc}</p>
+          <p className="text-sm leading-relaxed text-ink-muted">{t.report.simulation}</p>
         </div>
 
         <dl className="grid shrink-0 grid-cols-3 gap-4 border-t border-border-subtle pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">

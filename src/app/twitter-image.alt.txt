@@ -1,1 +1,1 @@
-HeardRight: "Kubernetes." heard as "Kabir Netts.", above the measured sample report: said 10/10, heard 9/10, a meaningful +1 point gap over 3x2 grading runs.
+HeardRight shows two synthetic examples. "Kubernetes" became "Kabir Netts" with no score change. The separate Redis report shows 10/10 versus 9/10 across three runs per version.

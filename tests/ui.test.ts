@@ -21,6 +21,9 @@ import {
   writeStoredSession,
 } from "@/lib/api";
 import { buildSampleReport } from "@/lib/demo";
+import { judgeGap } from "@/lib/scoring";
+import { comparisons, synthetic, volunteerPilot as pilot } from "../public/evidence/validation.json";
+import { samples } from "../evidence/golden-2026-12-14-mid.json";
 import { categoryGroupOf, QUESTION_NUMBERS, QUESTIONS } from "@/lib/questions";
 import { reportSchema } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
@@ -246,11 +249,11 @@ describe("B14 & B19 regressions", () => {
     expect(() => validateWav(rec.buffer)).toThrow();
   });
 
-  it("keeps Windows SAPI and 14 Dec 2026 provenance in EN and ID sample notices (B19)", () => {
+  it("keeps Windows SAPI and 15 Dec 2026 provenance in EN and ID sample notices (B19)", () => {
     expect(en.report.sampleNotice).toContain("Windows SAPI");
-    expect(en.report.sampleNotice).toContain("14 Dec 2026");
+    expect(en.report.sampleNotice).toContain("15 Dec 2026");
     expect(id.report.sampleNotice).toContain("Windows SAPI");
-    expect(id.report.sampleNotice).toContain("14 Des 2026");
+    expect(id.report.sampleNotice).toContain("15 Des 2026");
   });
 });
 
@@ -264,6 +267,41 @@ describe("WER bars", () => {
 });
 
 describe("UI-05: sample report exposes every required reportSchema field", () => {
+  it("matches the latest synthetic Redis measurements and rubric breakdown", () => {
+    const report = buildSampleReport();
+    expect(report.attemptId).toBe("sample");
+    expect(report.wer).toEqual({ engine_a: synthetic.redis.currentA, engine_b: synthetic.redis.currentB });
+    expect(comparisons[0]).toMatchObject({
+      id: "m3", said: report.scores.true, heard: report.scores.heard, verdict: report.verdict,
+    });
+    expect(report.runs.true.map(({ seed, scores }, i) => ({
+      seed, said: scores, heard: report.runs.heard[i].scores,
+    }))).toEqual(synthetic.redis.breakdown);
+  });
+
+  it("replays all three one-point decisions, including both historical overlaps", () => {
+    expect(comparisons.map((row) => row.id)).toEqual(["m3", "m4", "m6"]);
+    for (const { id, said, heard, verdict } of comparisons) {
+      expect(judgeGap(said, heard)).toMatchObject({ gap: 1, verdict });
+      if (id !== "m3") {
+        expect(samples.find((s) => s.id.startsWith(id + "-"))).toMatchObject({
+          trueTotals: said, heardTotals: heard, verdict: "not_meaningful",
+        });
+      }
+    }
+  });
+
+  it("publishes aggregate first-round counts without per-recording entries", () => {
+    expect(pilot.standaloneAnswers + pilot.joinedAnswers).toBe(pilot.gradedAnswers);
+    expect(pilot.filesUsedInFullAnswers + pilot.partialFilesExcludedFromScoring).toBe(pilot.sourceFiles);
+    expect(pilot.verdicts).toEqual({ meaningful: 1, not_meaningful: 6, reversed: 1 });
+    expect(Object.values(pilot.verdicts).reduce((n, v) => n + v, 0)).toBe(pilot.gradedAnswers);
+    expect(pilot.postFeedbackAttempts).toBe(0);
+    expect(pilot.engine_a.referenceWords).toBe(pilot.engine_b.referenceWords);
+    expect(Object.values(pilot).some(Array.isArray)).toBe(false);
+    expect(JSON.stringify(pilot)).not.toMatch(/\.ogg|WhatsApp|@|"(?:name|file|audio|transcript|text|email|speakerId|attemptId|path)":/i);
+  });
+
   it("validates sample report with label contoh and all required UI sections", () => {
     const report = reportSchema.parse(buildSampleReport());
     expect(report.sample?.label).toBe("contoh");

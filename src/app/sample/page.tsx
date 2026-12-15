@@ -17,12 +17,15 @@ export default function SamplePage() {
 
   useEffect(() => {
     let active = true;
+    // A slow quota or database check must not hold up the standalone report.
+    void fetchHealth().then((health) => {
+      if (active) setMode(health.mode);
+    });
     void (async () => {
       try {
-        const [sample, health] = await Promise.all([fetchSampleReport(), fetchHealth()]);
+        const sample = await fetchSampleReport();
         if (!active) return;
         setReport(sample);
-        setMode(health.mode);
         setError(null);
       } catch (e) {
         if (!active) return;
