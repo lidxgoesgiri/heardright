@@ -23,7 +23,7 @@ export const env = {
   ipHashSalt: required("IP_HASH_SALT"),
   cronSecret: required("CRON_SECRET"),
   engineAModel: optional("ENGINE_A_MODEL", "whisper-large-v3-turbo"),
-  engineBModel: optional("ENGINE_B_MODEL", "@cf/openai/whisper"),
+  engineBModel: optional("ENGINE_B_MODEL", "@cf/openai/whisper-large-v3-turbo"),
   graderModel: optional("GRADER_MODEL", "openai/gpt-oss-120b"),
   graderFallbackModel: optional("GRADER_FALLBACK_MODEL", "qwen/qwen3.8-27b"),
   // Per-IP attempt limits; the defaults are the PRD values.

@@ -1,0 +1,131 @@
+{
+  "capturedAt": "2026-12-14T21:00:53.084Z",
+  "note": "Real voice (the builder): three scripted interview answers and part 1 of the hobbies vlog. oldEngineB = @cf/openai/whisper inside the production app (no language hint). turbo = @cf/openai/whisper-large-v3-turbo called directly on the same WAV files with language en, vad_filter true and condition_on_previous_text false; not through the app. differencesFromReference counts word spans that differ after norm-v1-style matching. A language-only turbo config was not measured: its first call hit a network timeout.",
+  "turboConfig": {
+    "model": "@cf/openai/whisper-large-v3-turbo",
+    "language": "en",
+    "vad_filter": true,
+    "condition_on_previous_text": false
+  },
+  "extraCheck": {
+    "recording": "118 s WAV (3.78 MB) near the upload cap, sent as base64 JSON",
+    "status": 200,
+    "latencyMs": 7906,
+    "language": "en"
+  },
+  "recordings": [
+    {
+      "recording": "script 1",
+      "questionId": "q1",
+      "audioSeconds": 81.69,
+      "reference": "the script the speaker read (not yet confirmed word by word)",
+      "oldEngineB": {
+        "result": "failed",
+        "flags": [
+          "engine_b_failed",
+          "degraded"
+        ]
+      },
+      "turbo": {
+        "status": 200,
+        "latencyMs": 9227,
+        "language": "en",
+        "words": 142,
+        "mostRepeated": {
+          "word": "a",
+          "count": 8
+        },
+        "differencesFromReference": 15,
+        "text": "I am a university student who builds web apps, mostly with TypeScript and Next.js. Last semester, I built a campus food pre-order app with a small team. I handle the backend, the API, the PostgreSQL schema on SupaBase, and the login flow. We deployed it on Vercel and about 40 students used it during a two-week pilot. The part I enjoy most was fixing slow pitch. I add a ready change for the menu and the average load time width from around 2 seconds to under half a second. outside class i send small fix to open source project on github and i'm learning docker and kubernetes for my next role i'm looking for a back-end or full stack internship where i can work on real user problem get code review from experience engineer and learn how a team runs production system"
+      },
+      "engineADifferencesFromReference": 12
+    },
+    {
+      "recording": "script 2",
+      "questionId": "q2",
+      "audioSeconds": 90.5,
+      "reference": "the script the speaker read (not yet confirmed word by word)",
+      "oldEngineB": {
+        "result": "drifted into Indonesian and looped",
+        "latencyMs": 22154,
+        "words": 470,
+        "indonesianWords": 389,
+        "mostRepeated": {
+          "word": "terakhir",
+          "count": 271
+        }
+      },
+      "turbo": {
+        "status": 200,
+        "latencyMs": 8113,
+        "language": "en",
+        "words": 147,
+        "mostRepeated": {
+          "word": "the",
+          "count": 10
+        },
+        "differencesFromReference": 17,
+        "text": "The most challenging project I worked on was a parking dashboard for our faculty. My role was the data pipeline, sensor at 3 gates and even truck mqtt. And I worked a python service that stored them in PostgreSQL and pushed livecon to a react dashboard over web socket. the hard part was duplicate events one car could be count two or three times so our number we were off by about 15% I add an item potency key to every event and a small radius buffer that drop reprints within 5 seconds after that the cons made our manual checks within two person we also set up Gravanna alerts for when I get stop sending data in the end the security staff use the dashboard every morning for the last month of the semester and the faculty asks us to extend it to a second building"
+      },
+      "engineADifferencesFromReference": 19
+    },
+    {
+      "recording": "script 3",
+      "questionId": "q4",
+      "audioSeconds": 72.9,
+      "reference": "the script the speaker read (not yet confirmed word by word)",
+      "oldEngineB": {
+        "result": "drifted into Indonesian",
+        "latencyMs": 14961,
+        "words": 94,
+        "indonesianWords": 25,
+        "mostRepeated": {
+          "word": "a",
+          "count": 5
+        }
+      },
+      "turbo": {
+        "status": 200,
+        "latencyMs": 11626,
+        "language": "en",
+        "words": 132,
+        "mostRepeated": {
+          "word": "a",
+          "count": 8
+        },
+        "differencesFromReference": 11,
+        "text": "In a group project, I made a mistake with our database, I wrote a migration to rename a column in our Superbase Postgre database and I run it directly on the share environment the ad before our demo. I didn't check that the Flutter app still use the old column name. So the login screen crashed for everyone. It looked us about 40 minutes to find the problem in the logs and roll it back. I told the team it was my fault and word done what happened. Since then, I always run migration on stagging brand first, I add a test that checks our main query and I take a backup before any schema change. Now our team has a simple rule on github no-migration gets merged without a second review."
+      },
+      "engineADifferencesFromReference": 12
+    },
+    {
+      "recording": "vlog part 1",
+      "questionId": "q1",
+      "audioSeconds": 93.95,
+      "reference": "Engine A text the speaker confirmed word for word",
+      "oldEngineB": {
+        "result": "drifted into Indonesian and looped",
+        "words": 340,
+        "indonesianWords": 42,
+        "mostRepeated": {
+          "word": "luar",
+          "count": 208
+        },
+        "wer": 1.6552
+      },
+      "turbo": {
+        "status": 200,
+        "latencyMs": 8334,
+        "language": "en",
+        "words": 173,
+        "mostRepeated": {
+          "word": "i",
+          "count": 10
+        },
+        "differencesFromReference": 1,
+        "text": "Today I would like to talk about my hobbies. In my free time, I have 3 main hobbies that I really enjoy. Travelling, playing online games, and cooking. Let me tell you about them one by one. The first hobby is traveling. The reason why I love traveling is because it makes me very happy and it's always fun. Traveling helps me refresh my mind after busy week of studying on campus. When I travel, I can visit new places, see beautiful views, and try delicious local food. It gives me a new experience and good memories that I will always remember. My second hobby is playing online games. The reason why I love playing online games is also because it makes me happy, excited, and relaxed. Usually, I play games with my friends in the evening after finishing my college test. Through online games, I can make new friends, talk with other players, and share gaming experience. We help each other in the game, communicate together and celebrate when our team wins."
+      },
+      "engineADifferencesFromReference": 0
+    }
+  ]
+}

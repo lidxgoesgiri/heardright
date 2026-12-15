@@ -7,7 +7,7 @@
 [![Live app](https://img.shields.io/badge/live%20app-heardright.vercel.app-1a7f37?style=flat-square&logo=vercel&logoColor=white)](https://heardright.vercel.app)
 [![Watch demo](https://img.shields.io/badge/watch%20demo-2%3A31-cc0000?style=flat-square&logo=youtube&logoColor=white)](https://youtu.be/7TeZZCqJCJQ)
 [![Sample report](https://img.shields.io/badge/sample%20report-no%20mic%2C%20no%20key-8a6d3b?style=flat-square)](https://heardright.vercel.app/sample)
-[![Tests](https://img.shields.io/badge/tests-127%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-130%20passing-2e7d32?style=flat-square&logo=vitest&logoColor=white)](#-tests)
 [![Stack](https://img.shields.io/badge/stack-Next.js%2016%20%C2%B7%20Supabase%20%C2%B7%20Vercel-111111?style=flat-square&logo=nextdotjs&logoColor=white)](#%EF%B8%8F-architecture--stack)
 
 [Demo](https://youtu.be/7TeZZCqJCJQ) · [Try in 2 Min](#-verify-in-2-minutes) · [How It Works](#-how-it-works) · [Measured Evidence](#-measured-evidence) · [Iteration](#-testing--iteration) · [Architecture](#%EF%B8%8F-architecture--stack) · [Privacy](#%EF%B8%8F-privacy--free-tier-resilience) · [Run Locally](#-run-locally--deploy) · [Credits](#-credits--team)
@@ -24,7 +24,7 @@
 |---|---|---|---|
 | 👀 | **Sample report**<br>30 s, no setup | Open [`/sample`](https://heardright.vercel.app/sample), then [`/api/health`](https://heardright.vercel.app/api/health). | A measured run of answer `m3`: Engine A 0.0% WER, Engine B 4.1% (`our Redis` → `Arridi's`), said 10 · 10 · 10 vs heard 9 · 9 · 9, verdict **Meaningful (+1)**, tagged "Sample, synthetic voice". Health shows each provider's config, breaker state and today's quota use, never a key. |
 | 🎙️ | **Live loop**<br>about a minute | Open [`/start`](https://heardright.vercel.app/start), pick a question, record 5–120 s or upload a file, fix only the misheard words, then grade. | Both transcripts with the misheard words marked, three "said" and three "heard" scores on a 6-dot plot, the verdict, up to 3 tips and a human-review email draft. **Your data → Delete my data** wipes the session. The header switches EN/ID and light/dark. |
-| 🧪 | **Offline checks**<br>a few minutes | `npm install && npm run verify` | ESLint, `tsc --noEmit`, 127/127 Vitest tests and `next build`. No API keys or database: the tests run against fake providers and an in-memory database. |
+| 🧪 | **Offline checks**<br>a few minutes | `npm install && npm run verify` | ESLint, `tsc --noEmit`, 130/130 Vitest tests and `next build`. No API keys or database: the tests run against fake providers and an in-memory database. |
 
 > [!TIP]
 > No microphone? **Upload an audio file** takes WAV, MP3, M4A, WebM or OGG (5 s to 2 min, up to 10 MB) and converts it to 16 kHz WAV in your browser. The live site shares a free quota: 5 attempts per hour and 15 per day per IP. The server rejects silent audio before it counts.
@@ -41,7 +41,7 @@ HeardRight grades what you said and what the machine heard with the same grader,
 ## 🧭 How It Works
 
 1. **Anonymous session** `POST /api/sessions`: you get a random token. The database keeps only its SHA-256 hash and a salted hash of your IP.
-2. **Two engines in parallel** `POST /api/attempts`: the server rejects silence (`422 no_speech_detected`) before any rate limit or engine call. Groq `whisper-large-v3-turbo` (Engine A) and Cloudflare `@cf/openai/whisper` (Engine B) then transcribe the 16 kHz WAV at once, 25 s timeout each, with a `degraded` fallback if one fails. No audio reaches the database, storage or logs.
+2. **Two engines in parallel** `POST /api/attempts`: the server rejects silence (`422 no_speech_detected`) before any rate limit or engine call. Groq `whisper-large-v3-turbo` (Engine A) and Cloudflare `@cf/openai/whisper-large-v3-turbo` (Engine B, asked for English with voice-activity filtering and loop guards) then transcribe the 16 kHz WAV at once, 25 s timeout each, with a `degraded` fallback if one fails. No audio reaches the database, storage or logs.
 3. **Guarded correction** `POST /api/attempts/{id}/correction`: you fix only the misheard words in Engine A's transcript. `guard-v1` answers `422 rewrite_suspected` when the edit looks like a new answer, until you confirm.
 4. **Alignment and missed terms**: `norm-v1` and `align-v1` give each engine's WER against your text, per-word edits for highlighting, and the key terms it missed (the question's rubric terms, up to 10 terms you add, every number).
 5. **3×2 controlled grading** `POST /api/attempts/{id}/grade`: `openai/gpt-oss-120b` scores "what you said" and "what the machine heard" (the engine with the higher WER) three times each, with one rubric (`grader-v1`), temperature 0.3 and seeds 11, 22, 33. A per-minute rate limit is waited out on the same model while the 50 s grading budget allows; a longer one moves the whole attempt to `qwen/qwen3.8-27b`, so a report never mixes models.
@@ -58,7 +58,7 @@ HeardRight grades what you said and what the machine heard with the same grader,
 
 ## 🔬 Measured Evidence
 
-Every number here comes from a JSON file in [`evidence/`](evidence/), captured on 14 Dec 2026 (UTC). Engine A is Groq `whisper-large-v3-turbo`, Engine B is Cloudflare `@cf/openai/whisper`, and grading used temperature 0.3 with seeds 11, 22, 33.
+Every number here comes from a JSON file in [`evidence/`](evidence/), captured on 14 Dec 2026 (UTC). Engine A is Groq `whisper-large-v3-turbo`. Engine B is Cloudflare `@cf/openai/whisper` in every app run below; the last row tests its replacement, `@cf/openai/whisper-large-v3-turbo`. Grading used temperature 0.3 with seeds 11, 22, 33.
 
 | Evidence | What ran | Result |
 |---|---|---|
@@ -71,6 +71,7 @@ Every number here comes from a JSON file in [`evidence/`](evidence/), captured o
 | [`2026-12-14-three-runs-after-fix.json`](evidence/2026-12-14-three-runs-after-fix.json) | 3 loops of `g4` back to back on the production site, after the PR #7 retry and fallback. | 3/3 passed, but the grader cache answered every grading (356–514 ms for 6 calls), since the text matched the earlier runs. Repeats cost no grader tokens; this run does not test the rate-limit path. |
 | [`2026-12-14-three-runs-uncached.json`](evidence/2026-12-14-three-runs-uncached.json) | 3 loops back to back on the production site with three answers the cache had never seen (`g1`, `g2`, `g5`). | Run 1 graded on `gpt-oss-120b`. Runs 2 and 3 still got `429 rate_limited`, 1.2 s and 0.2 s into grading. The retry and fallback do not add grader capacity on the free tier. |
 | [`2026-12-14-groq-limits-probe.json`](evidence/2026-12-14-groq-limits-probe.json) | 8 grader calls straight to Groq with the production prompt, reading Groq's rate-limit headers and token counts. | A `gpt-oss-120b` call used 644–650 tokens (530 prompt, 114–120 completion) and Groq did not charge the 1,200-token cap against the per-minute budget. Each model gets 100 requests a day. `qwen3.8-27b` also caps output at 1,000 tokens a minute and charges about 803 per call, which is why the fallback hit `429` after 3 calls in the uncached rerun. |
+| [`2026-12-14-engine-b-turbo.json`](evidence/2026-12-14-engine-b-turbo.json) | Engine B's replacement, Cloudflare `whisper-large-v3-turbo`, called directly (not through the app) on four real-voice recordings with `language: "en"`, `vad_filter: true` and `condition_on_previous_text: false`. | On the same audio, the old Engine B inside the app failed once and drifted into Indonesian three times, twice into a loop ("terakhir" ×271, "luar" ×208). Turbo returned English all four times in 8.1–11.6 s with no loops, and about as many differences from the reference as Engine A (15 vs 12, 17 vs 19, 11 vs 12, 1 vs 0; the script references are not yet confirmed word by word). A 118 s, 3.78 MB answer also passed in 7.9 s. |
 
 Across both golden sets, `guard-v1` raised 0 false `rewrite_suspected` flags on the 12 honest corrections.
 
@@ -90,7 +91,7 @@ Each change below links to the public pull request that made it.
 | **Back-to-back live grading** | Runs 2 and 3 got `429` from the grader on Groq's free tier. | Grader calls retry a `429` when the wait fits in 12 s (2 retries at most). A longer limit moves the whole attempt to `qwen/qwen3.8-27b` without mixing models, and short per-minute limits no longer open the 2-minute breaker ([#7](https://github.com/lidxgoesgiri/heardright/pull/7)). ⚠️ A live rerun with three new answers back to back still got `429` on runs 2 and 3. The fix keeps one model per report and retries short waits, but it adds no capacity; the page shows a countdown instead. |
 | **Hands-on pass through the live stack** at 1440×900 and 375×812, EN/ID, light/dark | 11 UX findings, the silent mic among them. | Playback before sending, audio-file upload, session history, a 429 countdown that locks the send button, the rewrite flag cleared after an honest fix, full EN/ID parity, 375 px layout fixes ([#5](https://github.com/lidxgoesgiri/heardright/pull/5)). |
 | **Bug log** from code review and live runs | 13 bugs. Two examples: with `localStorage` blocked, a recording got transcribed and then failed with "session expired"; the 429 cooldown reset after "Record again". | All 13 fixed, with 6 regression tests named after their bug IDs ([#7](https://github.com/lidxgoesgiri/heardright/pull/7)). |
-| **A real voice**: the builder's phone recording, two parts on the production site | Engine B, which gets no language hint, drifted into Indonesian on one part and failed on the other. | No code change: the `degraded` path kept the second attempt going and the report flagged the Clarity loss on the first. The missing language hint is listed under Honest Limits ([evidence](evidence/2026-12-14-human-voice.json)). |
+| **A real voice**: the builder's own recordings (a vlog in two parts, then three scripted interview answers) on the production site | Engine B (`@cf/openai/whisper`, no language hint) broke on all five: it failed twice and drifted into Indonesian three times, twice looping on one word. | Engine B moved to `whisper-large-v3-turbo` with an English hint, voice-activity filtering and `condition_on_previous_text: false`. An engine that returns nothing while the other hears speech now counts as failed instead of being graded. Called directly on the same recordings: English, no loops, 4 of 4 ([#11](https://github.com/lidxgoesgiri/heardright/pull/11), [evidence](evidence/2026-12-14-engine-b-turbo.json)). ⚠️ The app run with the new engine follows the merge. |
 | **Pre-submission audit** of the live site at 375 px and of link previews | Opening the score table stretched the report card to 593 px on a 343 px column; the hero's Replay button was cut off; shared links showed no image. | `min-w-0` on the report grid cards, `flex-wrap` in the hero chip row, Open Graph and Twitter images with `metadataBase`, security headers ([#9](https://github.com/lidxgoesgiri/heardright/pull/9)). |
 
 ## 🏗️ Architecture & Stack
@@ -99,7 +100,7 @@ Each change below links to the public pull request that made it.
 flowchart LR
   B["Browser<br/>Next.js 16 UI<br/>16 kHz WAV encoder"] -->|"WAV, corrected text"| R["Route handlers<br/>Node.js on Vercel sin1"]
   R -->|"Engine A"| GW["Groq<br/>whisper-large-v3-turbo"]
-  R -->|"Engine B"| CW["Cloudflare Workers AI<br/>@cf/openai/whisper"]
+  R -->|"Engine B"| CW["Cloudflare Workers AI<br/>whisper-large-v3-turbo"]
   R -->|"3×2 grading"| GG["Groq<br/>openai/gpt-oss-120b<br/>fallback qwen/qwen3.8-27b"]
   R -->|"text only"| DB[("Supabase Postgres<br/>10 tables, RLS on all")]
   C["Vercel Cron<br/>daily 20:00 UTC"] -->|"30-day cleanup"| R
@@ -109,11 +110,11 @@ flowchart LR
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, Tailwind CSS 4, shadcn/ui on Radix UI, GSAP ScrollTrigger (landing only), Motion, Rough Notation, Lucide, Sonner |
 | Backend | Next.js route handlers on the Node.js runtime, zod 4 schemas, plain `fetch` to Groq and Cloudflare (no SDKs) |
-| Speech-to-text | Engine A: Groq `whisper-large-v3-turbo` · Engine B: Cloudflare Workers AI `@cf/openai/whisper` |
+| Speech-to-text | Engine A: Groq `whisper-large-v3-turbo` · Engine B: Cloudflare Workers AI `@cf/openai/whisper-large-v3-turbo` (English hint, voice-activity filter, no conditioning on earlier text) |
 | Grader | Groq `openai/gpt-oss-120b`, fallback `qwen/qwen3.8-27b`, one model per attempt |
 | Database | Supabase Postgres: 10 tables and a `research_metrics` view, RLS on every table, secret key on the server only |
 | Hosting | Vercel, functions pinned to `sin1` (Singapore), one daily cron |
-| Testing | Vitest 5 (127 tests), ESLint 9, TypeScript 6 |
+| Testing | Vitest 5 (130 tests), ESLint 9, TypeScript 6 |
 
 ## 📏 Versioned Rules
 
@@ -177,7 +178,7 @@ An attempt moves `transcribed` → `corrected` → `graded`, with a short intern
 **☁️ Provider side (their documented policies; this code cannot enforce or check them)**
 
 - **Groq** ([data docs](https://console.groq.com/docs/your-data)): Groq says it keeps no inference data by default but may keep reliability and abuse-monitoring logs for up to 30 days, unless the account turns on Zero Data Retention in Data Controls. That switch lives in the Groq console. [`.env.example`](.env.example) tells you to turn it on; nothing in this repository can prove it is on.
-- **Cloudflare** ([Workers AI data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)): Cloudflare says it does not keep standard inference inputs or outputs after the response and does not train models on them.
+- **Cloudflare** ([Workers AI data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)): Cloudflare says it does not keep standard inference inputs or outputs after the response and does not train models on them. The `whisper-large-v3-turbo` model page also lists zero data retention.
 - **Engine C, optional**: the browser's Web Speech API, Chrome only and off by default. Chrome sends that audio to Google. HeardRight shows that transcript for comparison and never grades it.
 
 **Free-tier modes**
@@ -223,11 +224,11 @@ The API accepts WAV only: PCM 16-bit, mono, 16 kHz, 5–120 s, up to 4 MB. The b
 
 ## 🧪 Tests
 
-`npm run verify` runs `eslint .`, `tsc --noEmit`, `vitest run` and `next build`, with no API keys. Current result: 127/127 tests in 7 files.
+`npm run verify` runs `eslint .`, `tsc --noEmit`, `vitest run` and `next build`, with no API keys. Current result: 130/130 tests in 7 files.
 
 | File | Tests | Covers |
 |---|---:|---|
-| [`tests/api.test.ts`](tests/api.test.ts) | 44 | Contract tests for every endpoint against fake providers and an in-memory database: auth, parallel engines, one engine down (`degraded`), 429/500/timeout, idempotency, silent audio before the rate limit, per-IP limits, saver and closed modes, the full correct → grade 3×2 → report loop, the rewrite guard, grader rate-limit waits and fallback without mixed models, compare, history |
+| [`tests/api.test.ts`](tests/api.test.ts) | 47 | Contract tests for every endpoint against fake providers and an in-memory database: auth, parallel engines, the Engine B request (English hint, loop guards, legacy raw WAV), one engine down or empty (`degraded`), 429/500/timeout, idempotency, silent audio before the rate limit, per-IP limits, saver and closed modes, the full correct → grade 3×2 → report loop, the rewrite guard, grader rate-limit waits and fallback without mixed models, compare, history |
 | [`tests/ui.test.ts`](tests/ui.test.ts) | 25 | Browser WAV encoder vs. the server validator, client silence check, 10 MB upload cap, term chips, consent drafts, EN/ID dictionary parity, forbidden words in all UI copy, sample report schema |
 | [`tests/text.test.ts`](tests/text.test.ts) | 21 | `norm-v1`, `align-v1` and WER (identical, empty, known S/D/I, tie order), missed keywords, each `guard-v1` threshold exactly at and just past its limit |
 | [`tests/rules.test.ts`](tests/rules.test.ts) | 20 | `gap-v1` verdicts including saver mode, `tips-v1` order and limits, `email-v2`, `grader-v1` output checks and answer markers |
@@ -239,7 +240,7 @@ The API accepts WAV only: PCM 16-bit, mono, 16 kHz, 5–120 s, up to 4 MB. The b
 
 - The benchmark answers in `evidence/` are scripted texts read by Windows SAPI synthetic voices. The one real voice is the builder's phone recording of an English-class vlog, which answers no interview question. No outside candidate has been measured yet.
 - `m3` is the only `meaningful` verdict among the 12 golden answers (6 in v1, 6 in v2). Its lost point came from Structure (3 → 2) while Clarity stayed 2/2, so the run shows that the mishearing moved the score, not why the grader moved it. In the real-voice run the loss did land on Clarity.
-- Engine B's request carries no language hint (Engine A's sets `language=en`). On the real voice, Engine B switched to Indonesian partway through one part and failed on the other.
+- Engine A and Engine B now run the same Whisper family (large-v3-turbo) on two providers, so they disagree less than the older pair did. Every app run in `evidence/` used the older Engine B, `@cf/openai/whisper`.
 - Three runs with fixed seeds make a small, repeatable sample. `gap-v1` is a conservative threshold, not a significance test.
 - The grader simulates transcript-based scoring. It does not reproduce HireVue, TestGorilla or any other vendor's algorithm.
 - Answers must be in English; the interface is English and Indonesian.
@@ -270,7 +271,7 @@ The first commit is dated 13 Dec 2026, inside the event's build window. HeardRig
 | [Vercel](https://vercel.com) | Hosting and the daily cron |
 | [Supabase](https://supabase.com) (`@supabase/supabase-js`) | Postgres database |
 | [Groq](https://groq.com) | `whisper-large-v3-turbo` (Engine A), `openai/gpt-oss-120b` (grader), `qwen/qwen3.8-27b` (fallback grader) |
-| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) | `@cf/openai/whisper` (Engine B) |
+| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) | `@cf/openai/whisper-large-v3-turbo` (Engine B; `@cf/openai/whisper` until 15 Dec) |
 | Windows SAPI voices (Microsoft David, Microsoft Zira) | Synthetic test audio behind `evidence/` and `/sample` |
 | [Kokoro TTS](https://huggingface.co/hexgrad/Kokoro-82M) (`af_heart` voice) | Narration in the demo video |
 | earshot | Sound effects in the demo video; the background music was synthesized for the video |
